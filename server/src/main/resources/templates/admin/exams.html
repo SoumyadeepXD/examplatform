@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Exams Management - Antigravity Admin</title>
+    <link rel="stylesheet" th:href="@{/admin/css/style.css}">
+    <style>
+        .split-layout {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Antigravity Admin Dashboard</h1>
+        <div style="display: flex; gap: 15px; align-items: center;">
+            <a th:href="@{/admin/students/import}">Bulk Import Students</a>
+            <form th:action="@{/admin/logout}" method="POST" style="margin: 0; padding: 0;">
+                <button type="submit">Sign Out</button>
+            </form>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="split-layout">
+            <!-- Left Side: Exams list -->
+            <div>
+                <div class="card">
+                    <h2>Scheduled & Live Exams</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Exam ID</th>
+                                <th>Title</th>
+                                <th>Start Time</th>
+                                <th>End Time</th>
+                                <th>Duration</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="exam : ${exams}">
+                                <td th:text="${exam.id}">1</td>
+                                <td>
+                                    <a th:href="@{/admin/exams/{id}(id=${exam.id})}" th:text="${exam.title}" style="color: #bb86fc; font-weight: 600; text-decoration: none;">Midterm Exam</a>
+                                </td>
+                                <td th:text="${exam.startTime}">2026-07-18T10:00</td>
+                                <td th:text="${exam.endTime}">2026-07-18T12:00</td>
+                                <td th:text="${exam.durationMinutes + ' min'}">120 min</td>
+                                <td>
+                                    <span class="status-badge" 
+                                          th:classappend="${exam.status == 'SCHEDULED' ? 'status-disconnected' : (exam.status == 'LIVE' ? 'status-active' : 'status-submitted')}"
+                                          th:text="${exam.status}">LIVE</span>
+                                </td>
+                                <td>
+                                    <a th:href="@{/admin/exams/{id}(id=${exam.id})}" class="status-badge status-active" style="text-decoration: none;">Manage</a>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(exams)}">
+                                <td colspan="7" style="text-align: center; color: var(--text-secondary); padding: 30px;">No exams scheduled yet. Create one on the right side.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Right Side: Create Exam Form -->
+            <div>
+                <div class="card">
+                    <h2>Create New Exam</h2>
+                    <form th:action="@{/admin/exams}" method="POST">
+                        <div class="form-group">
+                            <label for="title">Exam Title</label>
+                            <input type="text" id="title" name="title" placeholder="e.g. End Semester Algorithms Exam" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="startTime">Start Time</label>
+                            <input type="datetime-local" id="startTime" name="startTime" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="endTime">End Time</label>
+                            <input type="datetime-local" id="endTime" name="endTime" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="durationMinutes">Duration (Minutes)</label>
+                            <input type="number" id="durationMinutes" name="durationMinutes" value="60" min="1" required>
+                        </div>
+                        <button type="submit" class="btn">Create Exam</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

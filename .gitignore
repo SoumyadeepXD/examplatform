@@ -1,0 +1,8 @@
+.env
+.codex/
+.claude/
+.vscode/
+graphify-out/
+target/
+*.class
+.DS_Store

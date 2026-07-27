@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Bulk Import Students - Antigravity Admin</title>
+    <link rel="stylesheet" th:href="@{/admin/css/style.css}">
+</head>
+<body>
+    <header>
+        <h1>Antigravity Admin Dashboard</h1>
+        <div>
+            <a th:href="@{/admin/exams}">&larr; Back to Exams</a>
+        </div>
+    </header>
+
+    <div class="container" style="max-width: 600px;">
+        <div class="card">
+            <h2>Bulk Import Students</h2>
+            <p style="font-size: 13.5px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 20px;">
+                Upload a CSV file containing students to be added to the platform. The CSV must have exactly 5 columns per line:
+                <br>
+                <code>enrollment_no,registration_no,department,course,name</code>
+                <br>
+                <em>Example:</em>
+                <br>
+                <code>12024002028219,304202400900914,CSE(AIML),B.Tech,Rahul Sen</code>
+            </p>
+
+            <div th:if="${success != null}" class="alert" th:classappend="${success ? 'alert-success' : 'alert-danger'}">
+                <span th:text="${message}">Import finished.</span>
+            </div>
+
+            <form th:action="@{/admin/students/import}" method="POST" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label for="studentFile">Select CSV File</label>
+                    <input type="file" id="studentFile" name="file" accept=".csv" required>
+                </div>
+                <button type="submit" class="btn" style="margin-top: 10px;">Upload & Import</button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

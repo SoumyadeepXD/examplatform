@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+            background-color: #1e1e1e;
+            color: #d4d4d4;
+            font-family: 'Consolas', 'Fira Code', 'Courier New', Courier, monospace;
+        }
+        .container {
+            display: flex;
+            height: 100%;
+            overflow: hidden;
+        }
+        .line-numbers-container {
+            width: 45px;
+            background-color: #1e1e1e;
+            border-right: 1px solid #333333;
+            overflow: hidden;
+            position: relative;
+            user-select: none;
+        }
+        .line-numbers {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 100%;
+            padding: 10px 10px 10px 0;
+            text-align: right;
+            color: #858585;
+            font-size: 14px;
+            line-height: 1.5;
+            box-sizing: border-box;
+        }
+        textarea {
+            flex: 1;
+            height: 100%;
+            border: none;
+            outline: none;
+            padding: 10px;
+            background-color: #1e1e1e;
+            color: #d4d4d4;
+            font-size: 14px;
+            font-family: inherit;
+            resize: none;
+            box-sizing: border-box;
+            line-height: 1.5;
+            tab-size: 4;
+            white-space: pre;
+            overflow: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="line-numbers-container">
+            <div id="lineNumbers" class="line-numbers">1</div>
+        </div>
+        <textarea id="editor" placeholder="// Write your code here..." spellcheck="false"></textarea>
+    </div>
+    <script>
+        const editor = document.getElementById('editor');
+        const lineNumbers = document.getElementById('lineNumbers');
+
+        function updateLineNumbers() {
+            const lines = editor.value.split('\n').length;
+            let numbers = '';
+            for (let i = 1; i <= Math.max(lines, 1); i++) {
+                numbers += i + '<br>';
+            }
+            lineNumbers.innerHTML = numbers;
+        }
+
+        editor.addEventListener('input', updateLineNumbers);
+        
+        editor.addEventListener('scroll', function() {
+            lineNumbers.style.top = `${-editor.scrollTop}px`;
+        });
+
+        editor.addEventListener('keydown', function(e) {
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                const start = this.selectionStart;
+                const end = this.selectionEnd;
+                this.value = this.value.substring(0, start) + "    " + this.value.substring(end);
+                this.selectionStart = this.selectionEnd = start + 4;
+                updateLineNumbers();
+            }
+        });
+
+        // Set initial line numbers
+        updateLineNumbers();
+
+        // Java bridge interface methods
+        function setCode(code) {
+            editor.value = code;
+            updateLineNumbers();
+        }
+
+        function getCode() {
+            return editor.value;
+        }
+    </script>
+</body>
+</html>

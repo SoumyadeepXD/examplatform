@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title th:text="${exam.title + ' - Exam Management'}">Exam Details</title>
+    <link rel="stylesheet" th:href="@{/admin/css/style.css}">
+    <style>
+        .exam-meta {
+            display: flex;
+            gap: 30px;
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        .exam-meta span strong {
+            color: var(--text-primary);
+        }
+        .problem-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background-color: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+        .problem-body {
+            display: none;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            border-top: none;
+            background-color: rgba(0, 0, 0, 0.1);
+            border-bottom-left-radius: 4px;
+            border-bottom-right-radius: 4px;
+            margin-bottom: 15px;
+        }
+        .problem-body.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div>
+            <h1 th:text="${exam.title}">Algorithms Midterm</h1>
+            <div class="exam-meta">
+                <span>Exam ID: <strong th:text="${exam.id}">1</strong></span>
+                <span>Status: <strong th:text="${exam.status}">LIVE</strong></span>
+                <span>Duration: <strong th:text="${exam.durationMinutes + ' mins'}">60 mins</strong></span>
+            </div>
+        </div>
+        <div>
+            <a th:href="@{/admin/exams}" style="margin-right: 10px;">&larr; Back to Exams</a>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Tabs Header -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="openTab('problemsTab')">Problems</button>
+            <button class="tab-btn" onclick="openTab('studentsTab')">Enrolled Students</button>
+            <button class="tab-btn" onclick="openTab('sessionsTab')">Live Sessions</button>
+            <button class="tab-btn" onclick="openTab('violationsTab')">Violations Log</button>
+            <button class="tab-btn" onclick="openTab('leaderboardTab')">Live Leaderboard</button>
+        </div>
+
+        <!-- Problems Tab -->
+        <div id="problemsTab" class="tab-content active">
+            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 30px;">
+                <div>
+                    <div class="card">
+                        <h2>Exam Problems</h2>
+                        <div th:each="problem : ${problems}">
+                            <div class="problem-header" th:onclick="'toggleProblem(' + ${problem.id} + ')'">
+                                <span style="font-weight: 600; color: #bb86fc;" th:text="${problem.title}">Problem Title</span>
+                                <span style="font-size: 13px; color: var(--text-secondary);" th:text="${'Limits: ' + problem.timeLimitMs + 'ms / ' + problem.memoryLimitMb + 'MB'}">2000ms / 256MB</span>
+                            </div>
+                            <div th:id="'problem-body-' + ${problem.id}" class="problem-body">
+                                <h4 style="margin-top: 0; color: var(--text-secondary);">Statement</h4>
+                                <pre style="white-space: pre-wrap; font-family: inherit;" th:text="${problem.statement}"></pre>
+                                
+                                <h4 style="color: var(--text-secondary);">Constraints</h4>
+                                <pre style="white-space: pre-wrap; font-family: inherit;" th:text="${problem.constraints}"></pre>
+
+                                <h4 style="color: var(--text-secondary);">Test Cases</h4>
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Input</th>
+                                            <th>Expected Output</th>
+                                            <th>Is Sample?</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="tc : ${testCasesMap.get(problem.id)}">
+                                            <td><pre th:text="${tc.input}" style="margin:0;"></pre></td>
+                                            <td><pre th:text="${tc.expectedOutput}" style="margin:0;"></pre></td>
+                                            <td th:text="${tc.sample ? 'Yes' : 'No'}">No</td>
+                                        </tr>
+                                        <tr th:if="${#lists.isEmpty(testCasesMap.get(problem.id))}">
+                                            <td colspan="3" style="text-align: center; color: var(--text-secondary);">No test cases added yet.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+
+                                <!-- Add Test Case Form -->
+                                <div style="margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 15px;">
+                                    <h4 style="margin-top: 0; color: var(--text-secondary);">Add Test Case</h4>
+                                    <form th:action="@{/admin/problems/{problemId}/test-cases(problemId=${problem.id})}" method="POST">
+                                        <input type="hidden" name="examId" th:value="${exam.id}">
+                                        <div class="form-row">
+                                            <div class="form-group">
+                                                <label>Input</label>
+                                                <textarea name="input" rows="3" placeholder="Standard input" required></textarea>
+                                            </div>
+                                            <div class="form-group">
+                                                <label>Expected Output</label>
+                                                <textarea name="expectedOutput" rows="3" placeholder="Expected standard output" required></textarea>
+                                            </div>
+                                        </div>
+                                        <div class="form-group" style="flex-direction: row; align-items: center; gap: 10px;">
+                                            <input type="checkbox" id="sample" name="sample" value="true">
+                                            <label for="sample">Mark as Sample Test Case</label>
+                                        </div>
+                                        <button type="submit" class="btn" style="align-self: flex-start; padding: 7px 15px; font-size: 13px;">Add Test Case</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        <div th:if="${#lists.isEmpty(problems)}" style="text-align: center; padding: 30px; color: var(--text-secondary);">
+                            No problems added to this exam yet.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Add Problem Form -->
+                <div>
+                    <div class="card">
+                        <h2>Add New Problem</h2>
+                        <form th:action="@{/admin/exams/{examId}/problems(examId=${exam.id})}" method="POST">
+                            <div class="form-group">
+                                <label for="probTitle">Title</label>
+                                <input type="text" id="probTitle" name="title" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="statement">Problem Statement</label>
+                                <textarea id="statement" name="statement" rows="4" required></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="constraints">Constraints</label>
+                                <textarea id="constraints" name="constraints" rows="2"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="starterCodeJava">Java Starter Code</label>
+                                <textarea id="starterCodeJava" name="starterCodeJava" rows="3" placeholder="public class Solution { ... }"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="starterCodeCpp">C++ Starter Code</label>
+                                <textarea id="starterCodeCpp" name="starterCodeCpp" rows="3"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="starterCodePython">Python Starter Code</label>
+                                <textarea id="starterCodePython" name="starterCodePython" rows="3"></textarea>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="timeLimitMs">Time Limit (ms)</label>
+                                    <input type="number" id="timeLimitMs" name="timeLimitMs" value="2000">
+                                </div>
+                                <div class="form-group">
+                                    <label for="memoryLimitMb">Memory Limit (MB)</label>
+                                    <input type="number" id="memoryLimitMb" name="memoryLimitMb" value="256">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn">Create Problem</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Enrolled Students Tab -->
+        <div id="studentsTab" class="tab-content">
+            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 30px;">
+                <div>
+                    <div class="card">
+                        <h2>Enrolled Students</h2>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Student ID</th>
+                                    <th>Name</th>
+                                    <th>Enrollment No</th>
+                                    <th>Registration No</th>
+                                    <th>Dept</th>
+                                    <th>Course</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="enrollment : ${enrollments}">
+                                    <td th:text="${enrollment.student.id}">1</td>
+                                    <td th:text="${enrollment.student.name}">Student Name</td>
+                                    <td th:text="${enrollment.student.enrollmentNo}">12024002028219</td>
+                                    <td th:text="${enrollment.student.registrationNo}">304202400900914</td>
+                                    <td th:text="${enrollment.student.department}">CSE</td>
+                                    <td th:text="${enrollment.student.course}">B.Tech</td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(enrollments)}">
+                                    <td colspan="6" style="text-align: center; color: var(--text-secondary); padding: 30px;">No students enrolled in this exam yet. Upload a CSV on the right to enroll.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="card">
+                        <h2>Bulk Enroll (CSV)</h2>
+                        <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.4;">
+                            Upload a CSV file containing student credentials. Format: 
+                            <code>enrollment_no,registration_no</code> (one per line, no header).
+                        </p>
+                        <form th:action="@{/admin/exams/{examId}/enroll/csv(examId=${exam.id})}" method="POST" enctype="multipart/form-data">
+                            <div class="form-group">
+                                <label for="enrollFile">Select CSV File</label>
+                                <input type="file" id="enrollFile" name="file" accept=".csv" required>
+                            </div>
+                            <button type="submit" class="btn">Upload & Enroll</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Sessions Tab -->
+        <div id="sessionsTab" class="tab-content">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h2>Active & Live Student Sessions</h2>
+                    <span style="font-size: 12px; color: #03dac6; font-weight: 600;">Auto-refreshing every 5 seconds...</span>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Session ID</th>
+                            <th>Student ID</th>
+                            <th>Student Name</th>
+                            <th>Enrollment No</th>
+                            <th>Login Time</th>
+                            <th>Last Heartbeat</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sessionsTableBody" th:fragment="sessionsTableBody">
+                        <tr th:each="sess : ${sessions}">
+                            <td th:text="${sess.id}">1</td>
+                            <td th:text="${sess.student.id}">1</td>
+                            <td th:text="${sess.student.name}" style="font-weight: 600;">Rahul Sen</td>
+                            <td th:text="${sess.student.enrollmentNo}">12024002028219</td>
+                            <td th:text="${sess.loginTime}">2026-07-18T10:00</td>
+                            <td th:text="${sess.lastHeartbeat}">2026-07-18T10:05</td>
+                            <td>
+                                <span class="status-badge" 
+                                      th:classappend="${sess.status == 'ACTIVE' ? 'status-active' : (sess.status == 'SUBMITTED' ? 'status-submitted' : (sess.status == 'VIOLATED' ? 'status-violated' : 'status-disconnected'))}"
+                                      th:text="${sess.status}">ACTIVE</span>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(sessions)}">
+                            <td colspan="7" style="text-align: center; color: var(--text-secondary); padding: 30px;">No student logins detected for this exam yet.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Violations Tab -->
+        <div id="violationsTab" class="tab-content">
+            <div class="card">
+                <h2>Policy Violations Log</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Violation ID</th>
+                            <th>Student Name</th>
+                            <th>Violation Type</th>
+                            <th>Detail</th>
+                            <th>Timestamp</th>
+                            <th>Severity</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="violation : ${violations}" th:classappend="${violation.severity == 'HARD' ? 'severity-hard' : ''}">
+                            <td th:text="${violation.id}">1</td>
+                            <td th:text="${violation.session.student.name}" style="font-weight: 600;">Asha Sharma</td>
+                            <td th:text="${violation.type}" style="color: var(--danger); font-weight: 600;">CLOSE_ATTEMPT</td>
+                            <td th:text="${violation.detail}">Tried to exit window</td>
+                            <td th:text="${violation.timestamp}">2026-07-18T10:04</td>
+                            <td th:text="${violation.severity}">HARD</td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(violations)}">
+                            <td colspan="6" style="text-align: center; color: var(--text-secondary); padding: 30px;">No policy violations recorded. All clean!</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Leaderboard Tab -->
+        <div id="leaderboardTab" class="tab-content">
+            <div class="card">
+                <h2>Exam Standings</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Student Name</th>
+                            <th>Enrollment No</th>
+                            <th>Total Score</th>
+                            <th>Submissions Count</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="row, iterStat : ${leaderboard}">
+                            <td th:text="${iterStat.count}">1</td>
+                            <td th:text="${row.studentName}" style="font-weight: 600;">Asha Sharma</td>
+                            <td th:text="${row.enrollmentNo}">12024002028219</td>
+                            <td th:text="${row.totalScore}" style="color: var(--success); font-weight: 700;">85</td>
+                            <td th:text="${row.totalAttempts}">4</td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(leaderboard)}">
+                            <td colspan="5" style="text-align: center; color: var(--text-secondary); padding: 30px;">No scores recorded yet. Standings will compute once students submit.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        const examId = /*[[${exam.id}]]*/ '1';
+        /*]]>*/
+
+        function openTab(tabId) {
+            // Hide all tab contents
+            const contents = document.getElementsByClassName("tab-content");
+            for (let i = 0; i < contents.length; i++) {
+                contents[i].classList.remove("active");
+            }
+            
+            // Deactivate all tab buttons
+            const buttons = document.getElementsByClassName("tab-btn");
+            for (let i = 0; i < buttons.length; i++) {
+                buttons[i].classList.remove("active");
+            }
+            
+            // Show selected tab content and active button
+            document.getElementById(tabId).classList.add("active");
+            event.currentTarget.classList.add("active");
+        }
+
+        function toggleProblem(problemId) {
+            const body = document.getElementById("problem-body-" + problemId);
+            body.classList.toggle("active");
+        }
+
+        // Live sessions auto-polling
+        setInterval(() => {
+            fetch(`/admin/exams/${examId}/sessions-fragment`)
+                .then(response => {
+                    if (response.ok) return response.text();
+                    throw new Error('Network error');
+                })
+                .then(html => {
+                    document.getElementById("sessionsTableBody").innerHTML = html;
+                })
+                .catch(err => console.error("Polling error: ", err));
+        }, 5000);
+    </script>
+</body>
+</html>

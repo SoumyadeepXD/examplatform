@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Admin Login - Secure Coding Exam Platform</title>
+    <link rel="stylesheet" th:href="@{/admin/css/style.css}">
+    <style>
+        .login-container {
+            max-width: 400px;
+            margin: 100px auto;
+            padding: 0 20px;
+        }
+        .login-logo {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .login-logo h1 {
+            font-size: 24px;
+            color: #bb86fc;
+            margin: 0;
+        }
+        .login-logo p {
+            color: var(--text-secondary);
+            margin: 5px 0 0 0;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-logo">
+            <h1>ANTIGRAVITY ADMIN</h1>
+            <p>LAN Secure Coding Exam Dashboard</p>
+        </div>
+        <div class="card">
+            <h2>Admin Sign In</h2>
+            
+            <div th:if="${param.error}" class="alert alert-danger">
+                Invalid username or password.
+            </div>
+            <div th:if="${param.logout}" class="alert alert-success">
+                You have been logged out.
+            </div>
+
+            <form th:action="@{/admin/login}" method="POST">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" placeholder="Enter admin username" required autofocus>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" placeholder="Enter admin password" required>
+                </div>
+                <button type="submit" class="btn" style="margin-top: 10px;">Sign In</button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>
