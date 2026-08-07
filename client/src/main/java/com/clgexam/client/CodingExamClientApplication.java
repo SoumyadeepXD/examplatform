@@ -27,7 +27,7 @@ public class CodingExamClientApplication extends Application {
         showLoginView();
 
         stage.setTitle("Secure Coding Exam Client");
-        
+
         // Clean camera release if window is closed
         stage.setOnCloseRequest(e -> {
             if (currentLoginView != null) {

@@ -47,7 +47,7 @@ public class ExamView extends StackPane {
     private final ListView<ProblemResponse> problemListView;
     private final WebView descriptionWebView;
     private final WebView editorWebView;
-    
+
     private final Button submitButton;
     private final Label statusLabel;
     private final VBox verdictContainer;
@@ -67,9 +67,10 @@ public class ExamView extends StackPane {
     private VBox blockOverlay;
     private boolean devMode = true;
     private boolean shutdownEnabled = false;
-    private List<String> blacklist = List.of("obs", "obs64", "teamviewer", "anydesk", "vboxservice", "vmware", "zoom", "discord");
+    private List<String> blacklist = List.of("obs", "obs64", "teamviewer", "anydesk", "vboxservice", "vmware", "zoom",
+            "discord");
     private long firstExtraMonitorDetectedAt = 0;
-    
+
     private Timeline monitorCheckTimeline;
     private ScheduledExecutorService processScannerExecutor;
     private Timeline heartbeatTimeline;
@@ -107,16 +108,19 @@ public class ExamView extends StackPane {
 
         Button leaderboardBtn = new Button("Leaderboard");
         leaderboardBtn.setFont(Font.font("System", FontWeight.BOLD, 13));
-        leaderboardBtn.setStyle("-fx-background-color: #6200ee; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;");
+        leaderboardBtn.setStyle(
+                "-fx-background-color: #6200ee; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;");
         leaderboardBtn.setOnAction(e -> openLeaderboard());
         leaderboardBtn.setOnMouseEntered(ev -> {
             if (!leaderboardBtn.isDisable()) {
-                leaderboardBtn.setStyle("-fx-background-color: #7c4dff; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;");
+                leaderboardBtn.setStyle(
+                        "-fx-background-color: #7c4dff; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;");
             }
         });
         leaderboardBtn.setOnMouseExited(ev -> {
             if (!leaderboardBtn.isDisable()) {
-                leaderboardBtn.setStyle("-fx-background-color: #6200ee; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;");
+                leaderboardBtn.setStyle(
+                        "-fx-background-color: #6200ee; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;");
             }
         });
 
@@ -124,11 +128,18 @@ public class ExamView extends StackPane {
                 examTitleLabel,
                 spacer,
                 timerLabel,
-                new Region() {{ setPrefWidth(20); }},
+                new Region() {
+                    {
+                        setPrefWidth(20);
+                    }
+                },
                 leaderboardBtn,
-                new Region() {{ setPrefWidth(20); }},
-                studentInfoLabel
-        );
+                new Region() {
+                    {
+                        setPrefWidth(20);
+                    }
+                },
+                studentInfoLabel);
         mainLayout.setTop(topBar);
 
         // Left Pane: Problem List + Description
@@ -145,11 +156,10 @@ public class ExamView extends StackPane {
         problemListView.setPrefHeight(150);
         problemListView.setStyle(
                 "-fx-background-color: #1e1e1e; " +
-                "-fx-control-inner-background: #1e1e1e; " +
-                "-fx-background-insets: 0; " +
-                "-fx-border-color: #2d2d2d; " +
-                "-fx-border-radius: 4;"
-        );
+                        "-fx-control-inner-background: #1e1e1e; " +
+                        "-fx-background-insets: 0; " +
+                        "-fx-border-color: #2d2d2d; " +
+                        "-fx-border-radius: 4;");
         problemListView.setCellFactory(lv -> new ListCell<>() {
             @Override
             protected void updateItem(ProblemResponse problem, boolean empty) {
@@ -213,7 +223,8 @@ public class ExamView extends StackPane {
         // Submissions & Verdicts section
         VBox submissionPanel = new VBox(10);
         submissionPanel.setPadding(new Insets(15));
-        submissionPanel.setStyle("-fx-background-color: #1e1e1e; -fx-border-color: #2d2d2d; -fx-border-radius: 4; -fx-background-radius: 4;");
+        submissionPanel.setStyle(
+                "-fx-background-color: #1e1e1e; -fx-border-color: #2d2d2d; -fx-border-radius: 4; -fx-background-radius: 4;");
 
         HBox controlBox = new HBox(15);
         controlBox.setAlignment(Pos.CENTER_LEFT);
@@ -222,17 +233,20 @@ public class ExamView extends StackPane {
         submitButton.setFont(Font.font("System", FontWeight.BOLD, 14));
         submitButton.setMinWidth(130);
         submitButton.setMinHeight(36);
-        submitButton.setStyle("-fx-background-color: #6200ee; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;");
+        submitButton.setStyle(
+                "-fx-background-color: #6200ee; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;");
         submitButton.setOnAction(e -> handleSubmit());
 
         submitButton.setOnMouseEntered(e -> {
             if (!submitButton.isDisable()) {
-                submitButton.setStyle("-fx-background-color: #7c4dff; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;");
+                submitButton.setStyle(
+                        "-fx-background-color: #7c4dff; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;");
             }
         });
         submitButton.setOnMouseExited(e -> {
             if (!submitButton.isDisable()) {
-                submitButton.setStyle("-fx-background-color: #6200ee; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;");
+                submitButton.setStyle(
+                        "-fx-background-color: #6200ee; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;");
             }
         });
 
@@ -288,10 +302,15 @@ public class ExamView extends StackPane {
                 });
                 if (!devMode) {
                     Stage stage = (Stage) newScene.getWindow();
-                    stage.setFullScreen(true);
-                    stage.setFullScreenExitHint("");
-                    stage.setFullScreenExitKeyCombination(KeyCombination.NO_MATCH);
+                    javafx.geometry.Rectangle2D screenBounds =
+                            Screen.getPrimary().getBounds();
+                    stage.setX(screenBounds.getMinX());
+                    stage.setY(screenBounds.getMinY());
+                    stage.setWidth(screenBounds.getWidth());
+                    stage.setHeight(screenBounds.getHeight());
+
                     stage.setAlwaysOnTop(true);
+                    stage.setResizable(false);
 
                     stage.setOnCloseRequest(event -> {
                         event.consume();
@@ -307,10 +326,10 @@ public class ExamView extends StackPane {
         // Scanners & hooks initialization
         if (!devMode) {
             WindowsLockdownHelper.installHook();
+            startMonitorCheck();
+            startProcessScanner();
+            startHeartbeat();
         }
-        startMonitorCheck();
-        startProcessScanner();
-        startHeartbeat();
 
         loadProblems();
         setupWebSocket();
@@ -347,30 +366,32 @@ public class ExamView extends StackPane {
 
         String statementHtml = String.format(
                 "<html>" +
-                "<head>" +
-                "<style>" +
-                "  body { background-color: #1e1e1e; color: #d4d4d4; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; padding: 15px; line-height: 1.6; font-size: 14px; }" +
-                "  h2 { color: #ffffff; margin-top: 0; }" +
-                "  pre { background-color: #2d2d2d; padding: 10px; border-radius: 4px; border: 1px solid #3d3d3d; font-family: monospace; overflow-x: auto; color: #9cdcfe; }" +
-                "  .section-title { font-weight: bold; color: #03dac6; margin-top: 15px; margin-bottom: 5px; }" +
-                "  .meta { color: #888888; font-size: 12px; margin-bottom: 15px; }" +
-                "  .statement { white-space: pre-wrap; }" +
-                "</style>" +
-                "</head>" +
-                "<body>" +
-                "  <h2>%s</h2>" +
-                "  <div class='meta'>Time Limit: %d ms | Memory Limit: %d MB</div>" +
-                "  <div class='statement'>%s</div>" +
-                "  <div class='section-title'>Constraints:</div>" +
-                "  <pre>%s</pre>" +
-                "</body>" +
-                "</html>",
+                        "<head>" +
+                        "<style>" +
+                        "  body { background-color: #1e1e1e; color: #d4d4d4; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; padding: 15px; line-height: 1.6; font-size: 14px; }"
+                        +
+                        "  h2 { color: #ffffff; margin-top: 0; }" +
+                        "  pre { background-color: #2d2d2d; padding: 10px; border-radius: 4px; border: 1px solid #3d3d3d; font-family: monospace; overflow-x: auto; color: #9cdcfe; }"
+                        +
+                        "  .section-title { font-weight: bold; color: #03dac6; margin-top: 15px; margin-bottom: 5px; }"
+                        +
+                        "  .meta { color: #888888; font-size: 12px; margin-bottom: 15px; }" +
+                        "  .statement { white-space: pre-wrap; }" +
+                        "</style>" +
+                        "</head>" +
+                        "<body>" +
+                        "  <h2>%s</h2>" +
+                        "  <div class='meta'>Time Limit: %d ms | Memory Limit: %d MB</div>" +
+                        "  <div class='statement'>%s</div>" +
+                        "  <div class='section-title'>Constraints:</div>" +
+                        "  <pre>%s</pre>" +
+                        "</body>" +
+                        "</html>",
                 problem.title(),
                 problem.timeLimitMs(),
                 problem.memoryLimitMb(),
                 problem.statement(),
-                problem.constraints() != null ? problem.constraints() : "None"
-        );
+                problem.constraints() != null ? problem.constraints() : "None");
         descriptionWebView.getEngine().loadContent(statementHtml);
 
         if (!problemDrafts.containsKey(problem.id())) {
@@ -421,7 +442,8 @@ public class ExamView extends StackPane {
     }
 
     private String getCodeFromEditor() {
-        if (!editorLoaded) return "";
+        if (!editorLoaded)
+            return "";
         try {
             Object result = editorWebView.getEngine().executeScript("getCode()");
             return result != null ? result.toString() : "";
@@ -431,7 +453,8 @@ public class ExamView extends StackPane {
     }
 
     private void loadCodeToEditor(String code) {
-        if (!editorLoaded) return;
+        if (!editorLoaded)
+            return;
         try {
             String escapedCode = code
                     .replace("\\", "\\\\")
@@ -444,7 +467,8 @@ public class ExamView extends StackPane {
     }
 
     private void handleSubmit() {
-        if (currentProblem == null) return;
+        if (currentProblem == null)
+            return;
 
         String code = getCodeFromEditor();
         if (code.trim().isEmpty()) {
@@ -466,8 +490,7 @@ public class ExamView extends StackPane {
                         currentProblem.id(),
                         session.examId(),
                         code,
-                        false
-                );
+                        false);
                 Platform.runLater(() -> displayVerdict(response));
             } catch (Exception ex) {
                 Platform.runLater(() -> {
@@ -488,7 +511,7 @@ public class ExamView extends StackPane {
 
         Label verdictLabel = new Label("VERDICT: " + response.verdict() + " (Score: " + response.score() + ")");
         verdictLabel.setFont(Font.font("System", FontWeight.BOLD, 15));
-        
+
         Color color;
         switch (response.verdict()) {
             case AC:
@@ -522,11 +545,10 @@ public class ExamView extends StackPane {
             diagArea.setPrefRowCount(4);
             diagArea.setStyle(
                     "-fx-control-inner-background: #2d2d2d; " +
-                    "-fx-text-fill: #e57373; " +
-                    "-fx-font-family: monospace; " +
-                    "-fx-font-size: 12px; " +
-                    "-fx-background-color: #2d2d2d;"
-            );
+                            "-fx-text-fill: #e57373; " +
+                            "-fx-font-family: monospace; " +
+                            "-fx-font-size: 12px; " +
+                            "-fx-background-color: #2d2d2d;");
             verdictContainer.getChildren().add(diagArea);
         }
 
@@ -545,8 +567,7 @@ public class ExamView extends StackPane {
                 String tcText = "#ffffff";
                 tcLabel.setStyle(String.format(
                         "-fx-background-color: %s; -fx-text-fill: %s; -fx-background-radius: 3; -fx-font-size: 11px;",
-                        tcBg, tcText
-                ));
+                        tcBg, tcText));
                 casesBox.getChildren().add(tcLabel);
             }
             verdictContainer.getChildren().add(casesBox);
@@ -591,8 +612,7 @@ public class ExamView extends StackPane {
                     }
                 },
                 () -> System.out.println("WebSocket sync connected."),
-                () -> System.out.println("WebSocket disconnected.")
-        );
+                () -> System.out.println("WebSocket disconnected."));
         stompClient.connect();
     }
 
@@ -645,8 +665,7 @@ public class ExamView extends StackPane {
                                     session.studentId(),
                                     session.examId(),
                                     currentProblem.id(),
-                                    code
-                            );
+                                    code);
                             System.out.println("Autosave successful for problem: " + currentProblem.title());
                         } catch (Exception ex) {
                             System.err.println("Autosave failed: " + ex.getMessage());
@@ -660,12 +679,16 @@ public class ExamView extends StackPane {
     }
 
     private void triggerForcedSubmit() {
-        if (isSubmitted) return;
+        if (isSubmitted)
+            return;
         isSubmitted = true;
 
-        if (clientTickTimeline != null) clientTickTimeline.stop();
-        if (autosaveTimeline != null) autosaveTimeline.stop();
-        if (stompClient != null) stompClient.disconnect();
+        if (clientTickTimeline != null)
+            clientTickTimeline.stop();
+        if (autosaveTimeline != null)
+            autosaveTimeline.stop();
+        if (stompClient != null)
+            stompClient.disconnect();
 
         submitButton.setDisable(true);
         statusLabel.setText("Time's up — your code has been submitted automatically.");
@@ -673,7 +696,8 @@ public class ExamView extends StackPane {
 
         if (editorLoaded) {
             try {
-                editorWebView.getEngine().executeScript("document.getElementById('editor').readOnly = true; document.getElementById('editor').disabled = true;");
+                editorWebView.getEngine().executeScript(
+                        "document.getElementById('editor').readOnly = true; document.getElementById('editor').disabled = true;");
             } catch (Exception e) {
                 // Ignore
             }
@@ -688,8 +712,7 @@ public class ExamView extends StackPane {
                             currentProblem.id(),
                             session.examId(),
                             code,
-                            true
-                    );
+                            true);
                     Platform.runLater(() -> {
                         displayVerdict(response);
                         submitButton.setDisable(true);
@@ -757,7 +780,8 @@ public class ExamView extends StackPane {
         } catch (Exception e) {
             // Use defaults
         }
-        System.out.println("Client Lockdown Config - devMode: " + devMode + ", shutdownEnabled: " + shutdownEnabled + ", blacklist: " + blacklist);
+        System.out.println("Client Lockdown Config - devMode: " + devMode + ", shutdownEnabled: " + shutdownEnabled
+                + ", blacklist: " + blacklist);
     }
 
     private void setupSceneFilters(Scene scene) {
@@ -780,15 +804,17 @@ public class ExamView extends StackPane {
 
             // Block copy/paste shortcuts inside the editor (log CLIPBOARD_PASTE violation)
             // Paste (Cmd+V / Ctrl+V)
-            if ((isMacMeta || event.isControlDown()) && "V".equals(code)) {
+            // Block copy/paste shortcuts inside the editor (log CLIPBOARD_PASTE violation)
+            // Paste (Cmd+V / Ctrl+V) — only enforced outside devMode.
+            if (!devMode && (isMacMeta || event.isControlDown()) && "V".equals(code)) {
                 event.consume();
                 fireViolation("CLIPBOARD_PASTE", "Attempted clipboard paste shortcut");
                 statusLabel.setText("Paste action is locked during exam.");
                 statusLabel.setTextFill(Color.web("#cf6679"));
             }
 
-            // Consume system shortcuts on macOS
-            if (isMacMeta && ("M".equals(code) || "H".equals(code) || "Q".equals(code))) {
+            // Consume system shortcuts on macOS — only enforced outside devMode.
+            if (!devMode && isMacMeta && ("M".equals(code) || "H".equals(code) || "Q".equals(code))) {
                 event.consume();
                 fireViolation("SHORTCUT_ATTEMPT", "Attempted system shortcut: Cmd+" + code);
             }
@@ -806,7 +832,7 @@ public class ExamView extends StackPane {
                 }
                 long duration = System.currentTimeMillis() - firstExtraMonitorDetectedAt;
                 if (duration > 30000) {
-                    fireViolation("EXTRA_MONITOR", "Multiple displays detected for " + (duration/1000) + " seconds.");
+                    fireViolation("EXTRA_MONITOR", "Multiple displays detected for " + (duration / 1000) + " seconds.");
                 } else {
                     fireViolation("EXTRA_MONITOR_WARN", "Multiple displays detected: grace period active.");
                 }
@@ -835,7 +861,8 @@ public class ExamView extends StackPane {
                 ph.info().command().ifPresent(cmd -> {
                     String cmdLower = cmd.toLowerCase();
                     for (String blacklisted : blacklist) {
-                        if (cmdLower.contains("/" + blacklisted.toLowerCase()) || cmdLower.endsWith(blacklisted.toLowerCase())) {
+                        if (cmdLower.contains("/" + blacklisted.toLowerCase())
+                                || cmdLower.endsWith(blacklisted.toLowerCase())) {
                             fireViolation("BLACKLISTED_PROCESS", "Detected running blacklisted process: " + cmd);
                         }
                     }
@@ -872,7 +899,8 @@ public class ExamView extends StackPane {
     }
 
     private void triggerForcedSubmitAndShutdown(String detail) {
-        if (isSubmitted) return;
+        if (isSubmitted)
+            return;
         isSubmitted = true;
 
         cleanup();
@@ -885,8 +913,7 @@ public class ExamView extends StackPane {
             try {
                 editorWebView.getEngine().executeScript(
                         "document.getElementById('editor').readOnly = true; " +
-                        "document.getElementById('editor').disabled = true;"
-                );
+                                "document.getElementById('editor').disabled = true;");
             } catch (Exception e) {
                 // Ignore
             }
@@ -901,8 +928,7 @@ public class ExamView extends StackPane {
                             currentProblem.id(),
                             session.examId(),
                             code,
-                            true
-                    );
+                            true);
                     System.out.println("Violation auto-submit successfully uploaded.");
                 } catch (Exception ex) {
                     System.err.println("Violation auto-submit upload failed: " + ex.getMessage());
@@ -921,7 +947,8 @@ public class ExamView extends StackPane {
 
     private void executeSystemShutdown() {
         if (!shutdownEnabled) {
-            System.out.println("[SHUTDOWN BYPASS] lockdown.shutdown-enabled is false. System shutdown would trigger now.");
+            System.out.println(
+                    "[SHUTDOWN BYPASS] lockdown.shutdown-enabled is false. System shutdown would trigger now.");
             statusLabel.setText("Shutdown bypassed (dev mode).");
             return;
         }
@@ -929,12 +956,13 @@ public class ExamView extends StackPane {
         String os = System.getProperty("os.name").toLowerCase();
         try {
             if (os.contains("win")) {
-                Runtime.getRuntime().exec(new String[]{"shutdown", "/s", "/t", "0"});
+                Runtime.getRuntime().exec(new String[] { "shutdown", "/s", "/t", "0" });
             } else if (os.contains("mac")) {
                 System.out.println("macOS shutdown command executing...");
-                Runtime.getRuntime().exec(new String[]{"osascript", "-e", "tell app \"System Events\" to shut down"});
+                Runtime.getRuntime()
+                        .exec(new String[] { "osascript", "-e", "tell app \"System Events\" to shut down" });
             } else { // Linux
-                Runtime.getRuntime().exec(new String[]{"systemctl", "poweroff"});
+                Runtime.getRuntime().exec(new String[] { "systemctl", "poweroff" });
             }
         } catch (Exception e) {
             System.err.println("Failed to execute system shutdown command: " + e.getMessage());
