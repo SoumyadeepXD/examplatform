@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
-    <title th:text="${exam.title + ' - Exam Management'}">Exam Details</title>
+    <title th:text="${exam.title + ' - Aegis Console'}">Exam Details</title>
     <link rel="stylesheet" th:href="@{/admin/css/style.css}">
     <style>
         .exam-meta {
@@ -287,6 +287,7 @@
                             <th>Detail</th>
                             <th>Timestamp</th>
                             <th>Severity</th>
+                            <th>Footage</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -297,12 +298,29 @@
                             <td th:text="${violation.detail}">Tried to exit window</td>
                             <td th:text="${violation.timestamp}">2026-07-18T10:04</td>
                             <td th:text="${violation.severity}">HARD</td>
+                            <td>
+                                <button th:if="${violationFootageMap.containsKey(violation.id)}"
+                                        class="btn" style="padding: 4px 10px; font-size: 12px; background: #03dac6; color: #121212;"
+                                        th:onclick="'playFootage(' + ${violation.id} + ')'">🎥 Play Clip</button>
+                                <span th:unless="${violationFootageMap.containsKey(violation.id)}" style="color: var(--text-secondary); font-size: 12px;">No clip</span>
+                            </td>
                         </tr>
                         <tr th:if="${#lists.isEmpty(violations)}">
-                            <td colspan="6" style="text-align: center; color: var(--text-secondary); padding: 30px;">No policy violations recorded. All clean!</td>
+                            <td colspan="7" style="text-align: center; color: var(--text-secondary); padding: 30px;">No policy violations recorded. All clean!</td>
                         </tr>
                     </tbody>
                 </table>
+            </div>
+        </div>
+
+        <!-- Video Modal -->
+        <div id="videoModal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.85); z-index: 1000; justify-content: center; align-items: center;">
+            <div style="background: #1e1e1e; padding: 20px; border-radius: 8px; max-width: 680px; width: 90%; border: 1px solid #333;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h3 style="margin: 0; color: #fff;">Violation Footage Playback</h3>
+                    <button onclick="closeVideoModal()" style="background: none; border: none; color: #aaa; font-size: 20px; cursor: pointer;">&times;</button>
+                </div>
+                <video id="footagePlayer" controls style="width: 100%; max-height: 420px; border-radius: 4px; background: #000;"></video>
             </div>
         </div>
 
@@ -315,18 +333,18 @@
                         <tr>
                             <th>Rank</th>
                             <th>Student Name</th>
-                            <th>Enrollment No</th>
                             <th>Total Score</th>
-                            <th>Submissions Count</th>
+                            <th>Problems Solved</th>
+                            <th>Last Submission Time</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr th:each="row, iterStat : ${leaderboard}">
-                            <td th:text="${iterStat.count}">1</td>
+                        <tr th:each="row : ${leaderboard}">
+                            <td th:text="${row.rank}">1</td>
                             <td th:text="${row.studentName}" style="font-weight: 600;">Asha Sharma</td>
-                            <td th:text="${row.enrollmentNo}">12024002028219</td>
                             <td th:text="${row.totalScore}" style="color: var(--success); font-weight: 700;">85</td>
-                            <td th:text="${row.totalAttempts}">4</td>
+                            <td th:text="${row.problemsSolved}">1</td>
+                            <td th:text="${row.lastSubmissionAt}">2026-08-15T01:00</td>
                         </tr>
                         <tr th:if="${#lists.isEmpty(leaderboard)}">
                             <td colspan="5" style="text-align: center; color: var(--text-secondary); padding: 30px;">No scores recorded yet. Standings will compute once students submit.</td>
@@ -376,8 +394,24 @@
                 .then(html => {
                     document.getElementById("sessionsTableBody").innerHTML = html;
                 })
-                .catch(err => console.error("Polling error: ", err));
+                .catch(err => console.error("Session polling failed:", err));
         }, 5000);
+
+        function playFootage(violationId) {
+            const modal = document.getElementById("videoModal");
+            const player = document.getElementById("footagePlayer");
+            player.src = "/admin/violations/" + violationId + "/footage";
+            modal.style.display = "flex";
+            player.play().catch(e => console.log("Autoplay interrupted", e));
+        }
+
+        function closeVideoModal() {
+            const modal = document.getElementById("videoModal");
+            const player = document.getElementById("footagePlayer");
+            player.pause();
+            player.src = "";
+            modal.style.display = "none";
+        }
     </script>
 </body>
 </html>

@@ -13,6 +13,9 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
+import java.util.Properties;
+import java.io.InputStream;
+
 public class LoginView extends VBox {
 
     private final TextField examIdField;
@@ -25,6 +28,7 @@ public class LoginView extends VBox {
     private final HttpClientService httpClientService;
     private final LoginCallback callback;
     private WebcamService webcamService;
+    private String institutionName = "IEM-UEM";
 
     public interface LoginCallback {
         void onLoginSuccess(QrLoginResponse response);
@@ -33,6 +37,8 @@ public class LoginView extends VBox {
     public LoginView(HttpClientService httpClientService, LoginCallback callback) {
         this.httpClientService = httpClientService;
         this.callback = callback;
+        
+        loadConfig();
 
         // Styling the view
         this.setAlignment(Pos.CENTER);
@@ -41,11 +47,11 @@ public class LoginView extends VBox {
         this.setStyle("-fx-background-color: #121212;");
 
         // Header Title
-        Label titleLabel = new Label("Secure Exam Portal");
+        Label titleLabel = new Label("Aegis Shield");
         titleLabel.setFont(Font.font("System", FontWeight.BOLD, 24));
         titleLabel.setTextFill(Color.web("#e0e0e0"));
 
-        Label subtitleLabel = new Label("Scan your College ID QR card to login");
+        Label subtitleLabel = new Label("Scan your " + institutionName + " ID QR card to login");
         subtitleLabel.setFont(Font.font("System", FontWeight.NORMAL, 13));
         subtitleLabel.setTextFill(Color.web("#888888"));
 
@@ -300,9 +306,25 @@ public class LoginView extends VBox {
         });
     }
 
+    public WebcamService getWebcamService() {
+        return webcamService;
+    }
+
     public void stopCamera() {
         if (webcamService != null) {
             webcamService.stop();
+        }
+    }
+    
+    private void loadConfig() {
+        Properties props = new Properties();
+        try (InputStream in = getClass().getResourceAsStream("/client.properties")) {
+            if (in != null) {
+                props.load(in);
+                this.institutionName = props.getProperty("institution.name", "IEM-UEM");
+            }
+        } catch (Exception e) {
+            // Use defaults
         }
     }
 }

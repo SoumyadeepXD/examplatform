@@ -186,7 +186,7 @@ public class HttpClientService {
         }
     }
 
-    public void reportViolation(Long sessionId, String type, String detail) throws Exception {
+    public Long reportViolation(Long sessionId, String type, String detail) throws Exception {
         ViolationRequest request = new ViolationRequest(sessionId, type, detail);
         String json = mapper.writeValueAsString(request);
 
@@ -200,6 +200,46 @@ public class HttpClientService {
         HttpResponse<String> response = client.send(httpRequest, HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() != 200) {
             throw new RuntimeException("Failed to report violation");
+        }
+
+        try {
+            var node = mapper.readTree(response.body());
+            if (node.has("violationId")) {
+                return node.get("violationId").asLong();
+            }
+        } catch (Exception e) {
+            // Ignore
+        }
+        return null;
+    }
+
+    public void uploadViolationFootage(Long violationId, java.io.File file, int durationSeconds) throws Exception {
+        String boundary = "---AegisBoundary" + System.currentTimeMillis();
+        byte[] fileBytes = java.nio.file.Files.readAllBytes(file.toPath());
+
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        out.write(("--" + boundary + "\r\n").getBytes());
+        out.write(("Content-Disposition: form-data; name=\"file\"; filename=\"" + file.getName() + "\"\r\n").getBytes());
+        out.write("Content-Type: application/octet-stream\r\n\r\n".getBytes());
+        out.write(fileBytes);
+        out.write("\r\n".getBytes());
+
+        out.write(("--" + boundary + "\r\n").getBytes());
+        out.write("Content-Disposition: form-data; name=\"durationSeconds\"\r\n\r\n".getBytes());
+        out.write(String.valueOf(durationSeconds).getBytes());
+        out.write("\r\n".getBytes());
+        out.write(("--" + boundary + "--\r\n").getBytes());
+
+        HttpRequest httpRequest = HttpRequest.newBuilder()
+                .uri(URI.create(BASE_URL + "/api/violations/" + violationId + "/footage"))
+                .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                .POST(HttpRequest.BodyPublishers.ofByteArray(out.toByteArray()))
+                .timeout(Duration.ofSeconds(20))
+                .build();
+
+        HttpResponse<String> response = client.send(httpRequest, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() != 200 && response.statusCode() != 201) {
+            throw new RuntimeException("Footage upload failed with status " + response.statusCode() + ": " + response.body());
         }
     }
 

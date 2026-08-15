@@ -28,15 +28,36 @@ public class WebcamService {
         void onQrDecoded(String qrText);
     }
 
+    public interface RawFrameCallback {
+        void onRawFrameReceived(BufferedImage bufferedImage);
+    }
+
     private Webcam webcam;
     private ScheduledExecutorService executor;
     private FrameCallback frameCallback;
     private QrCallback qrCallback;
+    private RawFrameCallback rawFrameCallback;
     private boolean active = false;
 
     public WebcamService(FrameCallback frameCallback, QrCallback qrCallback) {
         this.frameCallback = frameCallback;
         this.qrCallback = qrCallback;
+    }
+
+    public synchronized void setFrameCallback(FrameCallback frameCallback) {
+        this.frameCallback = frameCallback;
+    }
+
+    public synchronized void setQrCallback(QrCallback qrCallback) {
+        this.qrCallback = qrCallback;
+    }
+
+    public synchronized void setRawFrameCallback(RawFrameCallback rawFrameCallback) {
+        this.rawFrameCallback = rawFrameCallback;
+    }
+
+    public synchronized boolean isRunning() {
+        return active && webcam != null && webcam.isOpen();
     }
 
     public synchronized boolean start() {
@@ -96,15 +117,24 @@ public class WebcamService {
             BufferedImage image = webcam.getImage();
             if (image == null) return;
 
-            String qrResult = decodeQr(image);
-            if (qrResult != null) {
-                stop();
-                Platform.runLater(() -> qrCallback.onQrDecoded(qrResult));
+            if (qrCallback != null) {
+                String qrResult = decodeQr(image);
+                if (qrResult != null) {
+                    QrCallback cb = qrCallback;
+                    qrCallback = null; // Consume QR callback
+                    Platform.runLater(() -> cb.onQrDecoded(qrResult));
+                }
             }
 
-            WritableImage fxImage = convertToFxImage(image);
-            if (fxImage != null) {
-                Platform.runLater(() -> frameCallback.onFrameReceived(fxImage));
+            if (frameCallback != null) {
+                WritableImage fxImage = convertToFxImage(image);
+                if (fxImage != null) {
+                    Platform.runLater(() -> frameCallback.onFrameReceived(fxImage));
+                }
+            }
+
+            if (rawFrameCallback != null) {
+                rawFrameCallback.onRawFrameReceived(image);
             }
         } catch (Exception ex) {
             // Ignore

@@ -26,7 +26,7 @@ public class CodingExamClientApplication extends Application {
 
         showLoginView();
 
-        stage.setTitle("Secure Coding Exam Client");
+        stage.setTitle("Aegis Shield");
 
         // Clean camera release if window is closed
         stage.setOnCloseRequest(e -> {
@@ -56,11 +56,8 @@ public class CodingExamClientApplication extends Application {
 
     private void showLoginView() {
         LoginView loginView = new LoginView(httpClientService, response -> {
-            // Clean close camera upon success transition
-            if (currentLoginView != null) {
-                currentLoginView.stopCamera();
-            }
-            ExamView examView = new ExamView(response, httpClientService);
+            var webcamService = currentLoginView != null ? currentLoginView.getWebcamService() : null;
+            ExamView examView = new ExamView(response, httpClientService, webcamService);
             this.currentExamView = examView;
             Scene examScene = new Scene(examView, 1100, 700);
             primaryStage.setScene(examScene);

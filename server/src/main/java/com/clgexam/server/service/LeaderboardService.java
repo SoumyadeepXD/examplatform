@@ -14,6 +14,11 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ConcurrentHashMap;
+import jakarta.annotation.PreDestroy;
 
 @Service
 public class LeaderboardService {
@@ -21,6 +26,9 @@ public class LeaderboardService {
     private final ExamSessionRepository examSessionRepository;
     private final SubmissionRepository submissionRepository;
     private final SimpMessagingTemplate messagingTemplate;
+    
+    private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
+    private final ConcurrentHashMap<Long, Boolean> pendingBroadcasts = new ConcurrentHashMap<>();
 
     public LeaderboardService(
             ExamSessionRepository examSessionRepository,
@@ -135,8 +143,17 @@ public class LeaderboardService {
         return rows;
     }
 
+    public void scheduleBroadcast(Long examId) {
+        if (pendingBroadcasts.putIfAbsent(examId, true) == null) {
+            scheduler.schedule(() -> {
+                pendingBroadcasts.remove(examId);
+                executeBroadcast(examId);
+            }, 1, TimeUnit.SECONDS);
+        }
+    }
+
     @Transactional(readOnly = true)
-    public void broadcastLeaderboard(Long examId) {
+    protected void executeBroadcast(Long examId) {
         try {
             List<LeaderboardRow> rows = getLeaderboard(examId);
             String destination = "/topic/exam/" + examId + "/leaderboard";
@@ -145,6 +162,11 @@ public class LeaderboardService {
         } catch (Exception e) {
             System.err.println("Failed to broadcast leaderboard: " + e.getMessage());
         }
+    }
+
+    @PreDestroy
+    public void cleanup() {
+        scheduler.shutdownNow();
     }
 
     private static class Candidate {

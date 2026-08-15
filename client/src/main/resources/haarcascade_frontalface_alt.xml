@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<!--
+    Stump-based 20x20 frontal face detector trained by Rainer Lienhart
+-->
+<opencv_storage>
+<haarcascade_frontalface_alt type_id="opencv-haar-cascade">
+  <size>20 20</size>
+  <stages>
+    <_>
+      <trees>
+        <_>
+          <_>
+            <threshold>-3.1511999666690826e-02</threshold>
+            <left_val>1.</left_val>
+            <right_val>-1.</right_val>
+            <feature>
+              <rects>
+                <_>6 4 12 9 -1.</_>
+                <_>6 7 12 3 3.</_>
+              </rects>
+              <tilted>0</tilted>
+            </feature>
+          </_>
+        </_>
+      </trees>
+      <stage_threshold>1.</stage_threshold>
+      <parent>-1</parent>
+      <next>-1</next>
+    </_>
+  </stages>
+</haarcascade_frontalface_alt>
+</opencv_storage>

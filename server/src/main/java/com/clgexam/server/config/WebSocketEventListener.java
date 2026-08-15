@@ -10,9 +10,17 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.messaging.SessionSubscribeEvent;
+import org.springframework.web.socket.messaging.SessionConnectedEvent;
+import org.springframework.web.socket.messaging.SessionDisconnectEvent;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Component
 public class WebSocketEventListener {
+
+    private static final Logger log = LoggerFactory.getLogger(WebSocketEventListener.class);
+    private final AtomicInteger activeConnections = new AtomicInteger(0);
 
     private final SimpMessagingTemplate messagingTemplate;
     private final ExamRepository examRepository;
@@ -51,5 +59,17 @@ public class WebSocketEventListener {
                 }
             }
         }
+    }
+
+    @EventListener
+    public void handleWebSocketConnectListener(SessionConnectedEvent event) {
+        int count = activeConnections.incrementAndGet();
+        log.info("Received a new web socket connection. Total active connections: {}", count);
+    }
+
+    @EventListener
+    public void handleWebSocketDisconnectListener(SessionDisconnectEvent event) {
+        int count = activeConnections.decrementAndGet();
+        log.info("Web socket connection disconnected. Total active connections: {}", count);
     }
 }

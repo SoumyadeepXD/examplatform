@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
-    <title>Admin Login - Secure Coding Exam Platform</title>
+    <title>Admin Login - Aegis Console</title>
     <link rel="stylesheet" th:href="@{/admin/css/style.css}">
     <style>
         .login-container {
@@ -28,8 +28,8 @@
 <body>
     <div class="login-container">
         <div class="login-logo">
-            <h1>ANTIGRAVITY ADMIN</h1>
-            <p>LAN Secure Coding Exam Dashboard</p>
+            <h1>AEGIS CONSOLE</h1>
+            <p th:text="${institutionName + ' Secure Exam Dashboard'}">LAN Secure Coding Exam Dashboard</p>
         </div>
         <div class="card">
             <h2>Admin Sign In</h2>

@@ -21,6 +21,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -35,6 +37,7 @@ public class AdminWebController {
     private final ExamEnrollmentRepository examEnrollmentRepository;
     private final ExamSessionRepository examSessionRepository;
     private final ViolationRepository violationRepository;
+    private final com.clgexam.server.repository.ViolationFootageRepository violationFootageRepository;
     private final StudentRepository studentRepository;
     private final TestCaseRepository testCaseRepository;
     private final AdminService adminService;
@@ -45,6 +48,7 @@ public class AdminWebController {
                               ExamEnrollmentRepository examEnrollmentRepository,
                               ExamSessionRepository examSessionRepository,
                               ViolationRepository violationRepository,
+                              com.clgexam.server.repository.ViolationFootageRepository violationFootageRepository,
                               StudentRepository studentRepository,
                               TestCaseRepository testCaseRepository,
                               AdminService adminService,
@@ -54,10 +58,19 @@ public class AdminWebController {
         this.examEnrollmentRepository = examEnrollmentRepository;
         this.examSessionRepository = examSessionRepository;
         this.violationRepository = violationRepository;
+        this.violationFootageRepository = violationFootageRepository;
         this.studentRepository = studentRepository;
         this.testCaseRepository = testCaseRepository;
         this.adminService = adminService;
         this.leaderboardService = leaderboardService;
+    }
+
+    @Value("${app.institution.name:IEM-UEM}")
+    private String institutionName;
+
+    @ModelAttribute("institutionName")
+    public String getInstitutionName() {
+        return institutionName;
     }
 
     @GetMapping("/admin/login")
@@ -95,12 +108,19 @@ public class AdminWebController {
             problemTestCases.put(problem.getId(), testCaseRepository.findByProblem_IdOrderByIdAsc(problem.getId()));
         }
 
+        var violations = violationRepository.findByExamId(examId);
+        Map<Long, com.clgexam.server.domain.ViolationFootageEntity> violationFootageMap = new HashMap<>();
+        for (var v : violations) {
+            violationFootageRepository.findByViolation_Id(v.getId()).ifPresent(footage -> violationFootageMap.put(v.getId(), footage));
+        }
+
         model.addAttribute("exam", exam);
         model.addAttribute("problems", problems);
         model.addAttribute("testCasesMap", problemTestCases);
         model.addAttribute("enrollments", examEnrollmentRepository.findByExam_Id(examId));
         model.addAttribute("sessions", examSessionRepository.findByExam_Id(examId));
-        model.addAttribute("violations", violationRepository.findByExamId(examId));
+        model.addAttribute("violations", violations);
+        model.addAttribute("violationFootageMap", violationFootageMap);
         
         try {
             model.addAttribute("leaderboard", leaderboardService.getLeaderboard(examId));
@@ -109,6 +129,30 @@ public class AdminWebController {
         }
 
         return "admin/exam_detail";
+    }
+
+    @GetMapping("/admin/violations/{violationId}/footage")
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public org.springframework.http.ResponseEntity<org.springframework.core.io.Resource> getViolationFootage(@PathVariable Long violationId) {
+        var footage = violationFootageRepository.findByViolation_Id(violationId)
+                .orElseThrow(() -> new NotFoundException("Footage not found for violation: " + violationId));
+
+        java.io.File file = new java.io.File(footage.getFilePath());
+        if (!file.exists()) {
+            throw new NotFoundException("Footage file missing on server disk: " + footage.getFilePath());
+        }
+
+        org.springframework.core.io.Resource resource = new org.springframework.core.io.FileSystemResource(file);
+        String contentType = "video/mp4";
+        if (file.getName().endsWith(".avi")) {
+            contentType = "video/x-msvideo";
+        } else if (file.getName().endsWith(".webm")) {
+            contentType = "video/webm";
+        }
+
+        return org.springframework.http.ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_TYPE, contentType)
+                .body(resource);
     }
 
     @GetMapping("/admin/exams/{examId}/sessions-fragment")

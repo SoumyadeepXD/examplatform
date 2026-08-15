@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
-    <title>Bulk Import Students - Antigravity Admin</title>
+    <title>Bulk Import Students - Aegis Console</title>
     <link rel="stylesheet" th:href="@{/admin/css/style.css}">
 </head>
 <body>
     <header>
-        <h1>Antigravity Admin Dashboard</h1>
-        <div>
+        <h1 th:text="${institutionName + ' Aegis Console'}">Aegis Console</h1>
+        <div style="display: flex; gap: 15px; align-items: center;">
             <a th:href="@{/admin/exams}">&larr; Back to Exams</a>
         </div>
     </header>

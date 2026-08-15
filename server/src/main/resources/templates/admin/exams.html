@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
-    <title>Exams Management - Antigravity Admin</title>
+    <title>Exams Management - Aegis Console</title>
     <link rel="stylesheet" th:href="@{/admin/css/style.css}">
     <style>
         .split-layout {
@@ -13,7 +13,7 @@
 </head>
 <body>
     <header>
-        <h1>Antigravity Admin Dashboard</h1>
+        <h1 th:text="${institutionName + ' Aegis Console'}">Aegis Console</h1>
         <div style="display: flex; gap: 15px; align-items: center;">
             <a th:href="@{/admin/students/import}">Bulk Import Students</a>
             <form th:action="@{/admin/logout}" method="POST" style="margin: 0; padding: 0;">

@@ -63,6 +63,22 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.INTERNAL_SERVER_ERROR, ex.getMessage(), request, Map.of());
     }
 
+    @ExceptionHandler(java.util.concurrent.RejectedExecutionException.class)
+    ResponseEntity<ApiErrorResponse> handleRejectedExecution(
+            java.util.concurrent.RejectedExecutionException ex,
+            HttpServletRequest request
+    ) {
+        return error(HttpStatus.SERVICE_UNAVAILABLE, "Server is under heavy load, please retry shortly.", request, Map.of());
+    }
+
+    @ExceptionHandler(TooManyRequestsException.class)
+    ResponseEntity<ApiErrorResponse> handleTooManyRequests(
+            TooManyRequestsException ex,
+            HttpServletRequest request
+    ) {
+        return error(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage(), request, Map.of());
+    }
+
     private ResponseEntity<ApiErrorResponse> error(
             HttpStatus status,
             String message,

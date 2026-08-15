@@ -36,11 +36,17 @@ public class SecurityConfig {
     @Order(1)
     public SecurityFilterChain adminSecurityFilterChain(HttpSecurity http) throws Exception {
         return http
-                .securityMatcher("/admin/**")
+                .securityMatcher("/admin/**", "/api/admin/**")
                 .csrf(csrf -> csrf.disable()) // Disable CSRF for LAN testing simplicity
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/admin/login", "/admin/css/**", "/admin/js/**").permitAll()
                         .anyRequest().hasRole("ADMIN")
+                )
+                .exceptionHandling(ex -> ex
+                        .defaultAuthenticationEntryPointFor(
+                                new org.springframework.security.web.authentication.HttpStatusEntryPoint(org.springframework.http.HttpStatus.UNAUTHORIZED),
+                                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/api/admin/**")
+                        )
                 )
                 .formLogin(form -> form
                         .loginPage("/admin/login")

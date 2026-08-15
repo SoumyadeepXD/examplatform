@@ -16,31 +16,34 @@ public class ViolationService {
 
     private final ViolationRepository violationRepository;
     private final ExamSessionRepository examSessionRepository;
+    private final com.clgexam.server.repository.ViolationFootageRepository violationFootageRepository;
     private final SimpMessagingTemplate messagingTemplate;
 
     public ViolationService(ViolationRepository violationRepository,
                             ExamSessionRepository examSessionRepository,
+                            com.clgexam.server.repository.ViolationFootageRepository violationFootageRepository,
                             SimpMessagingTemplate messagingTemplate) {
         this.violationRepository = violationRepository;
         this.examSessionRepository = examSessionRepository;
+        this.violationFootageRepository = violationFootageRepository;
         this.messagingTemplate = messagingTemplate;
     }
 
     @Transactional
-    public void recordViolation(ViolationRequest request) {
+    public ViolationEntity recordViolation(ViolationRequest request) {
         ExamSessionEntity session = examSessionRepository.findById(request.sessionId())
                 .orElseThrow(() -> new NotFoundException("Session not found: " + request.sessionId()));
 
         // 1. Classification
         String severity = "SOFT";
         String type = request.type();
-        if ("CLOSE_ATTEMPT".equals(type) || "HOOK_TAMPER".equals(type) || "EXTRA_MONITOR".equals(type)) {
+        if ("CLOSE_ATTEMPT".equals(type) || "HOOK_TAMPER".equals(type) || "EXTRA_MONITOR".equals(type) || "ANOMALY_MULTIPLE_FACES".equals(type)) {
             severity = "HARD";
         }
 
         // Save violation
         ViolationEntity violation = new ViolationEntity(session, type, request.detail(), severity);
-        violationRepository.save(violation);
+        violation = violationRepository.save(violation);
         System.out.println("Recorded " + severity + " violation " + type + " for session ID " + request.sessionId());
 
         // 2. Escalation logic
@@ -66,5 +69,17 @@ public class ViolationService {
             messagingTemplate.convertAndSend(destination, payload);
             System.out.println("Escalation triggered for session ID " + request.sessionId() + ". FORCE_SUBMIT_AND_SHUTDOWN pushed.");
         }
+
+        return violation;
+    }
+
+    @Transactional
+    public void saveFootage(Long violationId, String filePath, int durationSeconds) {
+        ViolationEntity violation = violationRepository.findById(violationId)
+                .orElseThrow(() -> new NotFoundException("Violation not found: " + violationId));
+        com.clgexam.server.domain.ViolationFootageEntity footage =
+                new com.clgexam.server.domain.ViolationFootageEntity(violation, filePath, durationSeconds);
+        violationFootageRepository.save(footage);
+        System.out.println("Saved violation footage for violation ID " + violationId + " at " + filePath);
     }
 }

@@ -9,6 +9,8 @@ spring:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:coding_exam}
     username: ${DB_USER:exam}
     password: ${DB_PASSWORD:exam}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:20}
   flyway:
     enabled: true
   jpa:
@@ -17,6 +19,8 @@ spring:
     open-in-view: false
 
 app:
+  institution:
+    name: ${INSTITUTION_NAME:IEM-UEM}
   lan-host: ${LAN_HOST:localhost}
   judge:
     docker-binary: ${JUDGE_DOCKER_BINARY:docker}
@@ -27,6 +31,8 @@ app:
     default-time-limit-ms: ${JUDGE_DEFAULT_TIME_LIMIT_MS:2000}
     default-memory-limit-mb: ${JUDGE_DEFAULT_MEMORY_LIMIT_MB:256}
     max-output-bytes: ${JUDGE_MAX_OUTPUT_BYTES:1048576}
+    max-concurrent-executions: ${JUDGE_MAX_CONCURRENT_EXECUTIONS:4}
+    queue-capacity: ${JUDGE_QUEUE_CAPACITY:50}
 
 logging:
   level:

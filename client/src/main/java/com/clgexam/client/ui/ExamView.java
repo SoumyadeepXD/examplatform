@@ -75,9 +75,31 @@ public class ExamView extends StackPane {
     private ScheduledExecutorService processScannerExecutor;
     private Timeline heartbeatTimeline;
 
+    private com.clgexam.client.service.WebcamService webcamService;
+    private com.clgexam.client.service.AnomalyDetectorService anomalyDetectorService;
+
     public ExamView(QrLoginResponse session, HttpClientService httpClientService) {
+        this(session, httpClientService, null);
+    }
+
+    public ExamView(QrLoginResponse session, HttpClientService httpClientService, com.clgexam.client.service.WebcamService webcamService) {
         this.session = session;
         this.httpClientService = httpClientService;
+        this.webcamService = webcamService;
+        this.anomalyDetectorService = new com.clgexam.client.service.AnomalyDetectorService(httpClientService, session.sessionId());
+
+        if (this.webcamService != null) {
+            this.webcamService.setFrameCallback(null);
+            this.webcamService.setQrCallback(null);
+            this.webcamService.setRawFrameCallback(anomalyDetectorService::processFrame);
+            if (!this.webcamService.isRunning()) {
+                this.webcamService.start();
+            }
+        } else {
+            this.webcamService = new com.clgexam.client.service.WebcamService(null, null);
+            this.webcamService.setRawFrameCallback(anomalyDetectorService::processFrame);
+            new Thread(() -> this.webcamService.start(), "webcam-anomaly-init").start();
+        }
 
         loadConfig();
 
@@ -294,7 +316,7 @@ public class ExamView extends StackPane {
                 newScene.windowProperty().addListener((obsW, oldW, newW) -> {
                     if (newW != null) {
                         newW.focusedProperty().addListener((obsF, oldF, isFocused) -> {
-                            if (!isFocused && !isSubmitted) {
+                            if (!devMode && !isFocused && !isSubmitted) {
                                 fireViolation("FOCUS_LOST", "Application window lost focus.");
                             }
                         });
@@ -328,8 +350,8 @@ public class ExamView extends StackPane {
             WindowsLockdownHelper.installHook();
             startMonitorCheck();
             startProcessScanner();
-            startHeartbeat();
         }
+        startHeartbeat();
 
         loadProblems();
         setupWebSocket();
@@ -485,13 +507,25 @@ public class ExamView extends StackPane {
 
         new Thread(() -> {
             try {
+                if (anomalyDetectorService != null) {
+                    anomalyDetectorService.uploadAllPendingClips();
+                }
                 SubmissionResponse response = httpClientService.submit(
                         session.studentId(),
                         currentProblem.id(),
                         session.examId(),
                         code,
                         false);
-                Platform.runLater(() -> displayVerdict(response));
+                Platform.runLater(() -> {
+                    if (response.verdict() == Verdict.PENDING) {
+                        statusLabel.setText("Submission received, judging in progress...");
+                        statusLabel.setTextFill(Color.web("#aaaaaa"));
+                        submitButton.setDisable(true);
+                        submitButton.setText("Judging...");
+                    } else {
+                        displayVerdict(response);
+                    }
+                });
             } catch (Exception ex) {
                 Platform.runLater(() -> {
                     statusLabel.setText("Submission error: " + ex.getMessage());
@@ -605,6 +639,14 @@ public class ExamView extends StackPane {
                             } else if ("FORCE_SUBMIT_AND_SHUTDOWN".equals(type)) {
                                 String detail = node.has("detail") ? node.get("detail").asText() : "Policy violation";
                                 Platform.runLater(() -> triggerForcedSubmitAndShutdown(detail));
+                            } else if ("JUDGE_RESULT".equals(type)) {
+                                try {
+                                    var responseNode = node.get("response");
+                                    SubmissionResponse response = mapper.treeToValue(responseNode, SubmissionResponse.class);
+                                    Platform.runLater(() -> displayVerdict(response));
+                                } catch (Exception e) {
+                                    System.err.println("Failed to parse JUDGE_RESULT payload: " + e.getMessage());
+                                }
                             }
                         }
                     } catch (Exception e) {
@@ -707,6 +749,9 @@ public class ExamView extends StackPane {
             String code = getCodeFromEditor();
             new Thread(() -> {
                 try {
+                    if (anomalyDetectorService != null) {
+                        anomalyDetectorService.uploadAllPendingClips();
+                    }
                     SubmissionResponse response = httpClientService.submit(
                             session.studentId(),
                             currentProblem.id(),
@@ -744,6 +789,12 @@ public class ExamView extends StackPane {
     public void cleanup() {
         if (!devMode) {
             WindowsLockdownHelper.uninstallHook();
+        }
+        if (anomalyDetectorService != null) {
+            new Thread(() -> anomalyDetectorService.uploadAllPendingClips(), "anomaly-cleanup-upload").start();
+        }
+        if (webcamService != null) {
+            webcamService.stop();
         }
         if (stompClient != null) {
             stompClient.disconnect();
@@ -920,6 +971,9 @@ public class ExamView extends StackPane {
         }
 
         new Thread(() -> {
+            if (anomalyDetectorService != null) {
+                anomalyDetectorService.uploadAllPendingClips();
+            }
             if (currentProblem != null && editorLoaded) {
                 String code = getCodeFromEditor();
                 try {

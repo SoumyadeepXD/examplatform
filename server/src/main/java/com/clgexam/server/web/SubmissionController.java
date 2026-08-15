@@ -3,6 +3,8 @@ package com.clgexam.server.web;
 import com.clgexam.common.dto.SubmissionRequest;
 import com.clgexam.common.dto.SubmissionResponse;
 import com.clgexam.server.service.SubmissionService;
+import com.clgexam.server.service.RateLimiterService;
+import com.clgexam.server.web.error.TooManyRequestsException;
 import jakarta.validation.Valid;
 import java.util.Map;
 import org.springframework.http.ResponseEntity;
@@ -16,14 +18,19 @@ import org.springframework.web.bind.annotation.RestController;
 public class SubmissionController {
 
     private final SubmissionService submissionService;
+    private final RateLimiterService rateLimiterService;
 
-    public SubmissionController(SubmissionService submissionService) {
+    public SubmissionController(SubmissionService submissionService, RateLimiterService rateLimiterService) {
         this.submissionService = submissionService;
+        this.rateLimiterService = rateLimiterService;
     }
 
     @PostMapping("/api/submissions")
     public ResponseEntity<SubmissionResponse> submit(@Valid @RequestBody SubmissionRequest request) {
-        return ResponseEntity.ok(submissionService.submit(request));
+        if (!rateLimiterService.tryConsumeSubmission(request.studentId())) {
+            throw new TooManyRequestsException("Submission rate limit exceeded. Please wait before retrying.");
+        }
+        return ResponseEntity.accepted().body(submissionService.submit(request));
     }
 
     @PostMapping("/api/submissions/autosave")

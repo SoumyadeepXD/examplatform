@@ -26,8 +26,8 @@ public class SubmissionService {
     private final ProblemRepository problemRepository;
     private final TestCaseRepository testCaseRepository;
     private final SubmissionRepository submissionRepository;
-    private final JavaDockerJudgeService javaDockerJudgeService;
     private final LeaderboardService leaderboardService;
+    private final AsyncJudgeService asyncJudgeService;
 
     public SubmissionService(
             StudentRepository studentRepository,
@@ -35,16 +35,16 @@ public class SubmissionService {
             ProblemRepository problemRepository,
             TestCaseRepository testCaseRepository,
             SubmissionRepository submissionRepository,
-            JavaDockerJudgeService javaDockerJudgeService,
-            LeaderboardService leaderboardService
+            LeaderboardService leaderboardService,
+            AsyncJudgeService asyncJudgeService
     ) {
         this.studentRepository = studentRepository;
         this.examRepository = examRepository;
         this.problemRepository = problemRepository;
         this.testCaseRepository = testCaseRepository;
         this.submissionRepository = submissionRepository;
-        this.javaDockerJudgeService = javaDockerJudgeService;
         this.leaderboardService = leaderboardService;
+        this.asyncJudgeService = asyncJudgeService;
     }
 
     public SubmissionResponse submit(SubmissionRequest request) {
@@ -68,32 +68,26 @@ public class SubmissionService {
             throw new BadRequestException("problem has no test cases configured: " + problem.getId());
         }
 
-        JavaDockerJudgeService.JudgeResult judgeResult = javaDockerJudgeService.judge(
-                request.code(),
-                problem,
-                testCases
-        );
-
         SubmissionEntity submission = submissionRepository.save(new SubmissionEntity(
                 student,
                 problem,
                 exam,
                 "java",
                 request.code(),
-                judgeResult.verdict(),
-                judgeResult.score(),
+                Verdict.PENDING,
+                0,
                 request.autosubmit()
         ));
 
-        // Broadcast real-time leaderboard update
-        leaderboardService.broadcastLeaderboard(exam.getId());
+        // Start async judging
+        asyncJudgeService.runJudgeAsync(submission.getId(), exam.getId(), student.getId());
 
         return new SubmissionResponse(
                 submission.getId(),
-                judgeResult.verdict(),
-                judgeResult.score(),
-                judgeResult.diagnostic(),
-                judgeResult.testCases()
+                Verdict.PENDING,
+                0,
+                "Submission received, judging in progress...",
+                List.of()
         );
     }
 
