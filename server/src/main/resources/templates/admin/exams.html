@@ -3,18 +3,40 @@
 <head>
     <title>Exams Management - Aegis Console</title>
     <link rel="stylesheet" th:href="@{/admin/css/style.css}">
+    <script>
+        (function() {
+            const saved = localStorage.getItem('theme');
+            const theme = saved ? saved : (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+        function toggleTheme() {
+            const current = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', current);
+            localStorage.setItem('theme', current);
+            updateThemeToggleBtn();
+        }
+        function updateThemeToggleBtn() {
+            const btn = document.getElementById('themeToggleBtn');
+            if (btn) {
+                const current = document.documentElement.getAttribute('data-theme');
+                btn.textContent = current === 'light' ? '[Theme: Light]' : '[Theme: Dark]';
+            }
+        }
+        document.addEventListener('DOMContentLoaded', updateThemeToggleBtn);
+    </script>
     <style>
         .split-layout {
             display: grid;
             grid-template-columns: 2fr 1fr;
-            gap: 30px;
+            gap: 24px;
         }
     </style>
 </head>
 <body>
     <header>
         <h1 th:text="${institutionName + ' Aegis Console'}">Aegis Console</h1>
-        <div style="display: flex; gap: 15px; align-items: center;">
+        <div style="display: flex; gap: 12px; align-items: center;">
+            <button id="themeToggleBtn" onclick="toggleTheme()" class="theme-toggle-btn">[Theme: Dark]</button>
             <a th:href="@{/admin/students/import}">Bulk Import Students</a>
             <form th:action="@{/admin/logout}" method="POST" style="margin: 0; padding: 0;">
                 <button type="submit">Sign Out</button>
@@ -44,7 +66,7 @@
                             <tr th:each="exam : ${exams}">
                                 <td th:text="${exam.id}">1</td>
                                 <td>
-                                    <a th:href="@{/admin/exams/{id}(id=${exam.id})}" th:text="${exam.title}" style="color: #bb86fc; font-weight: 600; text-decoration: none;">Midterm Exam</a>
+                                    <a th:href="@{/admin/exams/{id}(id=${exam.id})}" th:text="${exam.title}" style="color: var(--accent-color); font-weight: 600; text-decoration: none;">Midterm Exam</a>
                                 </td>
                                 <td th:text="${exam.startTime}">2026-07-18T10:00</td>
                                 <td th:text="${exam.endTime}">2026-07-18T12:00</td>

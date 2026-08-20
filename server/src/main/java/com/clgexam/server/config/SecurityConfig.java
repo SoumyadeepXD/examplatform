@@ -39,7 +39,7 @@ public class SecurityConfig {
                 .securityMatcher("/admin/**", "/api/admin/**")
                 .csrf(csrf -> csrf.disable()) // Disable CSRF for LAN testing simplicity
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/admin/login", "/admin/css/**", "/admin/js/**").permitAll()
+                        .requestMatchers("/admin/login", "/admin/css/**", "/admin/js/**", "/admin/fonts/**").permitAll()
                         .anyRequest().hasRole("ADMIN")
                 )
                 .exceptionHandling(ex -> ex

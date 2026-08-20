@@ -10,7 +10,6 @@ import javafx.scene.control.*;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
-import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
 import java.util.Properties;
@@ -22,8 +21,14 @@ public class LoginView extends VBox {
     private final TextField fallbackField;
     private final Label statusLabel;
     private final Button fallbackButton;
+    private final Button themeToggleButton;
     private final ImageView cameraPreview;
     private final StackPane cameraContainer;
+    private final Label titleLabel;
+    private final Label subtitleLabel;
+    private final Label examIdLabel;
+    private final Label fallbackHeaderLabel;
+    private final Label cameraPlaceholder;
 
     private final HttpClientService httpClientService;
     private final LoginCallback callback;
@@ -40,136 +45,155 @@ public class LoginView extends VBox {
         
         loadConfig();
 
-        // Styling the view
         this.setAlignment(Pos.CENTER);
-        this.setSpacing(15);
-        this.setPadding(new Insets(25));
-        this.setStyle("-fx-background-color: #121212;");
+        this.setSpacing(14);
+        this.setPadding(new Insets(20));
+
+        // Top bar with Theme toggle button
+        HBox topBar = new HBox();
+        topBar.setAlignment(Pos.CENTER_RIGHT);
+        topBar.setMaxWidth(340);
+        themeToggleButton = new Button("[Theme: Dark]");
+        themeToggleButton.setOnAction(e -> toggleTheme());
+        topBar.getChildren().add(themeToggleButton);
 
         // Header Title
-        Label titleLabel = new Label("Aegis Shield");
-        titleLabel.setFont(Font.font("System", FontWeight.BOLD, 24));
-        titleLabel.setTextFill(Color.web("#e0e0e0"));
+        titleLabel = new Label("AEGIS SHIELD");
+        titleLabel.setFont(Theme.font(20, FontWeight.BOLD));
 
-        Label subtitleLabel = new Label("Scan your " + institutionName + " ID QR card to login");
-        subtitleLabel.setFont(Font.font("System", FontWeight.NORMAL, 13));
-        subtitleLabel.setTextFill(Color.web("#888888"));
+        subtitleLabel = new Label("Scan your " + institutionName + " ID QR card to login");
+        subtitleLabel.setFont(Theme.font(12, FontWeight.NORMAL));
 
         VBox headerBox = new VBox(4, titleLabel, subtitleLabel);
         headerBox.setAlignment(Pos.CENTER);
 
         // Exam ID box
-        VBox examIdBox = new VBox(5);
-        examIdBox.setMaxWidth(320);
+        VBox examIdBox = new VBox(4);
+        examIdBox.setMaxWidth(340);
         examIdBox.setAlignment(Pos.CENTER_LEFT);
-        Label examIdLabel = new Label("Exam ID");
-        examIdLabel.setTextFill(Color.web("#aaaaaa"));
-        examIdLabel.setFont(Font.font(11));
+        examIdLabel = new Label("Exam ID");
+        examIdLabel.setFont(Theme.font(11, FontWeight.BOLD));
         examIdField = createStyledTextField("Exam ID (e.g. 1)");
-        examIdField.setText("1"); // Default to 1 for ease of testing
+        examIdField.setText("1");
         examIdBox.getChildren().addAll(examIdLabel, examIdField);
 
         // Camera Preview StackPane
         cameraContainer = new StackPane();
-        cameraContainer.setMinWidth(320);
-        cameraContainer.setMinHeight(240);
-        cameraContainer.setMaxSize(320, 240);
-        cameraContainer.setStyle("-fx-background-color: #1e1e1e; -fx-border-color: #333333; -fx-border-radius: 8; -fx-background-radius: 8; -fx-border-width: 1;");
+        cameraContainer.setMinWidth(340);
+        cameraContainer.setMinHeight(220);
+        cameraContainer.setMaxSize(340, 220);
 
         cameraPreview = new ImageView();
-        cameraPreview.setFitWidth(320);
-        cameraPreview.setFitHeight(240);
+        cameraPreview.setFitWidth(340);
+        cameraPreview.setFitHeight(220);
         cameraPreview.setPreserveRatio(true);
 
-        Label cameraPlaceholder = new Label("Initializing camera...");
-        cameraPlaceholder.setTextFill(Color.web("#888888"));
-        cameraPlaceholder.setFont(Font.font("System", FontWeight.NORMAL, 13));
+        cameraPlaceholder = new Label("Initializing camera...");
+        cameraPlaceholder.setFont(Theme.font(12, FontWeight.NORMAL));
 
         cameraContainer.getChildren().addAll(cameraPlaceholder, cameraPreview);
 
         // Status Label
         statusLabel = new Label("Starting camera preview...");
-        statusLabel.setFont(Font.font("System", FontWeight.BOLD, 12));
-        statusLabel.setTextFill(Color.web("#aaaaaa"));
+        statusLabel.setFont(Theme.font(12, FontWeight.BOLD));
         statusLabel.setWrapText(true);
-        statusLabel.setMaxWidth(320);
+        statusLabel.setMaxWidth(340);
         statusLabel.setAlignment(Pos.CENTER);
 
         // Fallback Section
-        VBox fallbackBox = new VBox(8);
-        fallbackBox.setMaxWidth(320);
+        VBox fallbackBox = new VBox(6);
+        fallbackBox.setMaxWidth(340);
         fallbackBox.setAlignment(Pos.CENTER);
+
+        fallbackHeaderLabel = new Label("Alternative Fallback");
+        fallbackHeaderLabel.setFont(Theme.font(11, FontWeight.BOLD));
 
         fallbackField = createStyledTextField("Or paste QR text manually...");
         fallbackButton = new Button("Submit Manual Text");
-        fallbackButton.setMinWidth(320);
+        fallbackButton.setMinWidth(340);
         fallbackButton.setMinHeight(36);
-        fallbackButton.setFont(Font.font("System", FontWeight.BOLD, 12));
-        fallbackButton.setStyle(
-                "-fx-background-color: #03dac6; " +
-                "-fx-text-fill: #121212; " +
-                "-fx-background-radius: 4; " +
-                "-fx-cursor: hand;"
-        );
+        fallbackButton.setFont(Theme.font(12, FontWeight.BOLD));
         fallbackButton.setOnAction(e -> handleManualFallback());
 
-        fallbackButton.setOnMouseEntered(e -> {
-            if (!fallbackButton.isDisable()) {
-                fallbackButton.setStyle("-fx-background-color: #01b4a2; -fx-text-fill: #121212; -fx-background-radius: 4; -fx-cursor: hand;");
-            }
-        });
-        fallbackButton.setOnMouseExited(e -> {
-            if (!fallbackButton.isDisable()) {
-                fallbackButton.setStyle("-fx-background-color: #03dac6; -fx-text-fill: #121212; -fx-background-radius: 4; -fx-cursor: hand;");
-            }
-        });
-
         fallbackBox.getChildren().addAll(
-                new Label("Alternative Fallback") {{ setTextFill(Color.web("#888888")); setFont(Font.font(11)); }},
+                fallbackHeaderLabel,
                 fallbackField,
                 fallbackButton
         );
 
-        this.getChildren().addAll(headerBox, examIdBox, cameraContainer, statusLabel, fallbackBox);
+        this.getChildren().addAll(topBar, headerBox, examIdBox, cameraContainer, statusLabel, fallbackBox);
 
+        applyTheme();
         initializeWebcam(cameraPlaceholder);
+    }
+
+    private void toggleTheme() {
+        Theme.setMode(Theme.isDark() ? Theme.Mode.LIGHT : Theme.Mode.DARK);
+        applyTheme();
+    }
+
+    private void applyTheme() {
+        this.setStyle("-fx-background-color: " + Theme.bgPrimaryHex() + ";");
+        
+        themeToggleButton.setText(Theme.isDark() ? "[Theme: Dark]" : "[Theme: Light]");
+        themeToggleButton.setFont(Theme.font(11, FontWeight.NORMAL));
+        themeToggleButton.setStyle(
+                "-fx-background-color: transparent; " +
+                "-fx-text-fill: " + Theme.textSecondaryHex() + "; " +
+                "-fx-border-color: " + Theme.borderColorHex() + "; " +
+                "-fx-border-radius: 4; " +
+                "-fx-cursor: hand;"
+        );
+
+        titleLabel.setTextFill(Theme.accent());
+        subtitleLabel.setTextFill(Theme.textSecondary());
+        examIdLabel.setTextFill(Theme.textSecondary());
+        fallbackHeaderLabel.setTextFill(Theme.textSecondary());
+        cameraPlaceholder.setTextFill(Theme.textSecondary());
+        statusLabel.setTextFill(Theme.textSecondary());
+
+        cameraContainer.setStyle(
+                "-fx-background-color: " + Theme.bgSecondaryHex() + "; " +
+                "-fx-border-color: " + Theme.borderColorHex() + "; " +
+                "-fx-border-radius: 6; " +
+                "-fx-background-radius: 6; " +
+                "-fx-border-width: 1;"
+        );
+
+        updateTextFieldStyle(examIdField);
+        updateTextFieldStyle(fallbackField);
+        updateButtonStyle(fallbackButton);
     }
 
     private TextField createStyledTextField(String prompt) {
         TextField tf = new TextField();
         tf.setPromptText(prompt);
         tf.setMinHeight(36);
-        tf.setMinWidth(320);
+        tf.setMinWidth(340);
+        tf.setFont(Theme.font(12));
+        tf.focusedProperty().addListener((obs, oldVal, newVal) -> updateTextFieldStyle(tf));
+        return tf;
+    }
+
+    private void updateTextFieldStyle(TextField tf) {
+        String border = tf.isFocused() ? Theme.accentHex() : Theme.borderColorHex();
         tf.setStyle(
-                "-fx-background-color: #1e1e1e; " +
-                "-fx-text-fill: #ffffff; " +
-                "-fx-prompt-text-fill: #666666; " +
-                "-fx-border-color: #333333; " +
+                "-fx-background-color: " + Theme.bgPrimaryHex() + "; " +
+                "-fx-text-fill: " + Theme.textPrimaryHex() + "; " +
+                "-fx-prompt-text-fill: " + Theme.textSecondaryHex() + "; " +
+                "-fx-border-color: " + border + "; " +
                 "-fx-border-radius: 4; " +
                 "-fx-background-radius: 4;"
         );
-        tf.focusedProperty().addListener((obs, oldVal, newVal) -> {
-            if (newVal) {
-                tf.setStyle(
-                        "-fx-background-color: #1e1e1e; " +
-                        "-fx-text-fill: #ffffff; " +
-                        "-fx-prompt-text-fill: #666666; " +
-                        "-fx-border-color: #03dac6; " +
-                        "-fx-border-radius: 4; " +
-                        "-fx-background-radius: 4;"
-                );
-            } else {
-                tf.setStyle(
-                        "-fx-background-color: #1e1e1e; " +
-                        "-fx-text-fill: #ffffff; " +
-                        "-fx-prompt-text-fill: #666666; " +
-                        "-fx-border-color: #333333; " +
-                        "-fx-border-radius: 4; " +
-                        "-fx-background-radius: 4;"
-                );
-            }
-        });
-        return tf;
+    }
+
+    private void updateButtonStyle(Button btn) {
+        btn.setStyle(
+                "-fx-background-color: " + Theme.accentHex() + "; " +
+                "-fx-text-fill: #ffffff; " +
+                "-fx-background-radius: 4; " +
+                "-fx-cursor: hand;"
+        );
     }
 
     private void initializeWebcam(Label placeholder) {
@@ -184,12 +208,12 @@ public class LoginView extends VBox {
                 if (success) {
                     placeholder.setVisible(false);
                     statusLabel.setText("Align your ID card QR in front of the camera.");
-                    statusLabel.setTextFill(Color.web("#888888"));
+                    statusLabel.setTextFill(Theme.textSecondary());
                 } else {
                     placeholder.setText("No webcam detected.");
-                    placeholder.setTextFill(Color.web("#cf6679"));
+                    placeholder.setTextFill(Theme.danger());
                     statusLabel.setText("Webcam unavailable. Use the fallback login below.");
-                    statusLabel.setTextFill(Color.web("#cf6679"));
+                    statusLabel.setTextFill(Theme.danger());
                 }
             });
         }, "webcam-init-thread").start();
@@ -199,7 +223,7 @@ public class LoginView extends VBox {
         String examIdStr = examIdField.getText().trim();
         if (examIdStr.isEmpty()) {
             statusLabel.setText("Please enter an Exam ID first.");
-            statusLabel.setTextFill(Color.web("#cf6679"));
+            statusLabel.setTextFill(Theme.danger());
             new Thread(() -> {
                 webcamService.stop();
                 webcamService.start();
@@ -212,7 +236,7 @@ public class LoginView extends VBox {
             examId = Long.parseLong(examIdStr);
         } catch (NumberFormatException e) {
             statusLabel.setText("Exam ID must be a numeric ID.");
-            statusLabel.setTextFill(Color.web("#cf6679"));
+            statusLabel.setTextFill(Theme.danger());
             new Thread(() -> {
                 webcamService.stop();
                 webcamService.start();
@@ -221,7 +245,7 @@ public class LoginView extends VBox {
         }
 
         statusLabel.setText("QR detected! Logging in...");
-        statusLabel.setTextFill(Color.web("#03dac6"));
+        statusLabel.setTextFill(Theme.success());
 
         loginWithPayload(rawPayload, examId, true);
     }
@@ -232,7 +256,7 @@ public class LoginView extends VBox {
 
         if (payload.isEmpty() || examIdStr.isEmpty()) {
             statusLabel.setText("Exam ID and manual fallback text are required.");
-            statusLabel.setTextFill(Color.web("#cf6679"));
+            statusLabel.setTextFill(Theme.danger());
             return;
         }
 
@@ -241,14 +265,14 @@ public class LoginView extends VBox {
             examId = Long.parseLong(examIdStr);
         } catch (NumberFormatException e) {
             statusLabel.setText("Exam ID must be a numeric ID.");
-            statusLabel.setTextFill(Color.web("#cf6679"));
+            statusLabel.setTextFill(Theme.danger());
             return;
         }
 
         fallbackButton.setDisable(true);
         fallbackButton.setText("Logging in...");
         statusLabel.setText("Authenticating manual payload...");
-        statusLabel.setTextFill(Color.web("#aaaaaa"));
+        statusLabel.setTextFill(Theme.textSecondary());
 
         loginWithPayload(payload, examId, false);
     }
@@ -257,7 +281,7 @@ public class LoginView extends VBox {
         String[] fields = rawPayload.split("\\|");
         if (fields.length != 4) {
             statusLabel.setText("Unrecognized ID card format");
-            statusLabel.setTextFill(Color.web("#cf6679"));
+            statusLabel.setTextFill(Theme.danger());
             resetLoginButtons(isCameraFlow);
             return;
         }
@@ -271,7 +295,7 @@ public class LoginView extends VBox {
                 
                 Platform.runLater(() -> {
                     statusLabel.setText("Login Success!");
-                    statusLabel.setTextFill(Color.web("#03dac6"));
+                    statusLabel.setTextFill(Theme.success());
                     callback.onLoginSuccess(response);
                 });
             } catch (Exception ex) {
@@ -286,7 +310,7 @@ public class LoginView extends VBox {
                     } else {
                         statusLabel.setText(cleanError);
                     }
-                    statusLabel.setTextFill(Color.web("#cf6679"));
+                    statusLabel.setTextFill(Theme.danger());
                     resetLoginButtons(isCameraFlow);
                 });
             }

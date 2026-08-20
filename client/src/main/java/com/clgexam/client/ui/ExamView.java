@@ -103,48 +103,36 @@ public class ExamView extends StackPane {
 
         loadConfig();
 
-        this.setStyle("-fx-background-color: #121212;");
+        this.setStyle("-fx-background-color: " + Theme.bgPrimaryHex() + ";");
         this.mainLayout = new BorderPane();
-        mainLayout.setStyle("-fx-background-color: #121212;");
+        mainLayout.setStyle("-fx-background-color: " + Theme.bgPrimaryHex() + ";");
 
         // Top Navigation Bar
         HBox topBar = new HBox();
-        topBar.setPadding(new Insets(15, 20, 15, 20));
+        topBar.setPadding(new Insets(12, 20, 12, 20));
         topBar.setAlignment(Pos.CENTER_LEFT);
-        topBar.setStyle("-fx-background-color: #1e1e1e; -fx-border-color: #2d2d2d; -fx-border-width: 0 0 1 0;");
+        topBar.setStyle("-fx-background-color: " + Theme.bgSecondaryHex() + "; -fx-border-color: " + Theme.borderColorHex() + "; -fx-border-width: 0 0 1 0;");
 
         Label examTitleLabel = new Label("Exam Session - Exam ID: " + session.examId());
-        examTitleLabel.setFont(Font.font("System", FontWeight.BOLD, 16));
-        examTitleLabel.setTextFill(Color.web("#e0e0e0"));
+        examTitleLabel.setFont(Theme.font(14, FontWeight.BOLD));
+        examTitleLabel.setTextFill(Theme.textPrimary());
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         Label studentInfoLabel = new Label("Student ID: " + session.studentId());
-        studentInfoLabel.setFont(Font.font("System", FontWeight.NORMAL, 14));
-        studentInfoLabel.setTextFill(Color.web("#aaaaaa"));
+        studentInfoLabel.setFont(Theme.font(12, FontWeight.NORMAL));
+        studentInfoLabel.setTextFill(Theme.textSecondary());
 
         timerLabel = new Label("Time Remaining: --:--:--");
-        timerLabel.setFont(Font.font("System", FontWeight.BOLD, 14));
-        timerLabel.setTextFill(Color.web("#03dac6"));
+        timerLabel.setFont(Theme.font(13, FontWeight.BOLD));
+        timerLabel.setTextFill(Theme.accent());
 
         Button leaderboardBtn = new Button("Leaderboard");
-        leaderboardBtn.setFont(Font.font("System", FontWeight.BOLD, 13));
+        leaderboardBtn.setFont(Theme.font(12, FontWeight.BOLD));
         leaderboardBtn.setStyle(
-                "-fx-background-color: #6200ee; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;");
+                "-fx-background-color: " + Theme.accentHex() + "; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;");
         leaderboardBtn.setOnAction(e -> openLeaderboard());
-        leaderboardBtn.setOnMouseEntered(ev -> {
-            if (!leaderboardBtn.isDisable()) {
-                leaderboardBtn.setStyle(
-                        "-fx-background-color: #7c4dff; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;");
-            }
-        });
-        leaderboardBtn.setOnMouseExited(ev -> {
-            if (!leaderboardBtn.isDisable()) {
-                leaderboardBtn.setStyle(
-                        "-fx-background-color: #6200ee; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;");
-            }
-        });
 
         topBar.getChildren().addAll(
                 examTitleLabel,
@@ -171,16 +159,16 @@ public class ExamView extends StackPane {
         VBox.setVgrow(leftPane, Priority.ALWAYS);
 
         Label problemsTitle = new Label("PROBLEMS");
-        problemsTitle.setFont(Font.font("System", FontWeight.BOLD, 11));
-        problemsTitle.setTextFill(Color.web("#888888"));
+        problemsTitle.setFont(Theme.font(11, FontWeight.BOLD));
+        problemsTitle.setTextFill(Theme.textSecondary());
 
         problemListView = new ListView<>();
         problemListView.setPrefHeight(150);
         problemListView.setStyle(
-                "-fx-background-color: #1e1e1e; " +
-                        "-fx-control-inner-background: #1e1e1e; " +
+                "-fx-background-color: " + Theme.bgSecondaryHex() + "; " +
+                        "-fx-control-inner-background: " + Theme.bgSecondaryHex() + "; " +
                         "-fx-background-insets: 0; " +
-                        "-fx-border-color: #2d2d2d; " +
+                        "-fx-border-color: " + Theme.borderColorHex() + "; " +
                         "-fx-border-radius: 4;");
         problemListView.setCellFactory(lv -> new ListCell<>() {
             @Override
@@ -191,9 +179,9 @@ public class ExamView extends StackPane {
                     setGraphic(null);
                 } else {
                     setText(problem.title());
-                    setTextFill(Color.web("#e0e0e0"));
-                    setFont(Font.font("System", FontWeight.BOLD, 13));
-                    setStyle("-fx-background-color: #1e1e1e; -fx-padding: 8 12;");
+                    setTextFill(Theme.textPrimary());
+                    setFont(Theme.font(12, FontWeight.BOLD));
+                    setStyle("-fx-background-color: " + Theme.bgSecondaryHex() + "; -fx-padding: 8 12;");
                 }
             }
         });
@@ -205,11 +193,11 @@ public class ExamView extends StackPane {
         });
 
         Label statementTitle = new Label("PROBLEM STATEMENT");
-        statementTitle.setFont(Font.font("System", FontWeight.BOLD, 11));
-        statementTitle.setTextFill(Color.web("#888888"));
+        statementTitle.setFont(Theme.font(11, FontWeight.BOLD));
+        statementTitle.setTextFill(Theme.textSecondary());
 
         descriptionWebView = new WebView();
-        descriptionWebView.setStyle("-fx-background-color: #1e1e1e;");
+        descriptionWebView.setStyle("-fx-background-color: " + Theme.bgPrimaryHex() + ";");
         VBox.setVgrow(descriptionWebView, Priority.ALWAYS);
 
         leftPane.getChildren().addAll(problemsTitle, problemListView, statementTitle, descriptionWebView);
@@ -221,8 +209,8 @@ public class ExamView extends StackPane {
         VBox.setVgrow(rightPane, Priority.ALWAYS);
 
         Label editorTitle = new Label("CODE EDITOR (JAVA)");
-        editorTitle.setFont(Font.font("System", FontWeight.BOLD, 11));
-        editorTitle.setTextFill(Color.web("#888888"));
+        editorTitle.setFont(Theme.font(11, FontWeight.BOLD));
+        editorTitle.setTextFill(Theme.textSecondary());
 
         editorWebView = new WebView();
         editorWebView.setMinHeight(300);
@@ -231,6 +219,11 @@ public class ExamView extends StackPane {
         editorWebView.getEngine().getLoadWorker().stateProperty().addListener((obs, oldState, newState) -> {
             if (newState == javafx.concurrent.Worker.State.SUCCEEDED) {
                 editorLoaded = true;
+                try {
+                    editorWebView.getEngine().executeScript("setTheme('" + (Theme.isDark() ? "dark" : "light") + "')");
+                } catch (Exception ex) {
+                    // Ignore
+                }
                 if (currentProblem != null) {
                     loadCodeToEditor(getCodeForProblem(currentProblem));
                 }
@@ -244,37 +237,24 @@ public class ExamView extends StackPane {
 
         // Submissions & Verdicts section
         VBox submissionPanel = new VBox(10);
-        submissionPanel.setPadding(new Insets(15));
+        submissionPanel.setPadding(new Insets(12));
         submissionPanel.setStyle(
-                "-fx-background-color: #1e1e1e; -fx-border-color: #2d2d2d; -fx-border-radius: 4; -fx-background-radius: 4;");
+                "-fx-background-color: " + Theme.bgSecondaryHex() + "; -fx-border-color: " + Theme.borderColorHex() + "; -fx-border-radius: 4; -fx-background-radius: 4;");
 
         HBox controlBox = new HBox(15);
         controlBox.setAlignment(Pos.CENTER_LEFT);
 
         submitButton = new Button("Submit Code");
-        submitButton.setFont(Font.font("System", FontWeight.BOLD, 14));
+        submitButton.setFont(Theme.font(13, FontWeight.BOLD));
         submitButton.setMinWidth(130);
         submitButton.setMinHeight(36);
         submitButton.setStyle(
-                "-fx-background-color: #6200ee; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;");
+                "-fx-background-color: " + Theme.accentHex() + "; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;");
         submitButton.setOnAction(e -> handleSubmit());
 
-        submitButton.setOnMouseEntered(e -> {
-            if (!submitButton.isDisable()) {
-                submitButton.setStyle(
-                        "-fx-background-color: #7c4dff; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;");
-            }
-        });
-        submitButton.setOnMouseExited(e -> {
-            if (!submitButton.isDisable()) {
-                submitButton.setStyle(
-                        "-fx-background-color: #6200ee; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;");
-            }
-        });
-
         statusLabel = new Label("Select a problem to begin.");
-        statusLabel.setFont(Font.font("System", FontWeight.NORMAL, 13));
-        statusLabel.setTextFill(Color.web("#888888"));
+        statusLabel.setFont(Theme.font(12, FontWeight.NORMAL));
+        statusLabel.setTextFill(Theme.textSecondary());
 
         controlBox.getChildren().addAll(submitButton, statusLabel);
 
@@ -390,14 +370,14 @@ public class ExamView extends StackPane {
                 "<html>" +
                         "<head>" +
                         "<style>" +
-                        "  body { background-color: #1e1e1e; color: #d4d4d4; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; padding: 15px; line-height: 1.6; font-size: 14px; }"
+                        "  body { background-color: %s; color: %s; font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace; padding: 12px; line-height: 1.5; font-size: 13px; margin: 0; }"
                         +
-                        "  h2 { color: #ffffff; margin-top: 0; }" +
-                        "  pre { background-color: #2d2d2d; padding: 10px; border-radius: 4px; border: 1px solid #3d3d3d; font-family: monospace; overflow-x: auto; color: #9cdcfe; }"
+                        "  h2 { color: %s; margin-top: 0; font-size: 15px; font-weight: 700; }" +
+                        "  pre { background-color: %s; padding: 8px 12px; border-radius: 4px; border: 1px solid %s; font-family: inherit; color: %s; overflow-x: auto; }"
                         +
-                        "  .section-title { font-weight: bold; color: #03dac6; margin-top: 15px; margin-bottom: 5px; }"
+                        "  .section-title { font-weight: bold; color: %s; margin-top: 12px; margin-bottom: 4px; font-size: 12px; }"
                         +
-                        "  .meta { color: #888888; font-size: 12px; margin-bottom: 15px; }" +
+                        "  .meta { color: %s; font-size: 11px; margin-bottom: 12px; }" +
                         "  .statement { white-space: pre-wrap; }" +
                         "</style>" +
                         "</head>" +
@@ -409,6 +389,11 @@ public class ExamView extends StackPane {
                         "  <pre>%s</pre>" +
                         "</body>" +
                         "</html>",
+                Theme.bgPrimaryHex(), Theme.textPrimaryHex(),
+                Theme.accentHex(),
+                Theme.bgSecondaryHex(), Theme.borderColorHex(), Theme.textPrimaryHex(),
+                Theme.accentHex(),
+                Theme.textSecondaryHex(),
                 problem.title(),
                 problem.timeLimitMs(),
                 problem.memoryLimitMb(),
@@ -450,7 +435,7 @@ public class ExamView extends StackPane {
             statusLabel.setText("Coding: " + problem.title());
         }
 
-        statusLabel.setTextFill(Color.web("#aaaaaa"));
+        statusLabel.setTextFill(Theme.textSecondary());
         hideVerdict();
     }
 
@@ -495,14 +480,14 @@ public class ExamView extends StackPane {
         String code = getCodeFromEditor();
         if (code.trim().isEmpty()) {
             statusLabel.setText("Cannot submit empty code.");
-            statusLabel.setTextFill(Color.web("#cf6679"));
+            statusLabel.setTextFill(Theme.danger());
             return;
         }
 
         submitButton.setDisable(true);
         submitButton.setText("Submitting...");
         statusLabel.setText("Judging submission on server...");
-        statusLabel.setTextFill(Color.web("#aaaaaa"));
+        statusLabel.setTextFill(Theme.textSecondary());
         hideVerdict();
 
         new Thread(() -> {
@@ -519,7 +504,7 @@ public class ExamView extends StackPane {
                 Platform.runLater(() -> {
                     if (response.verdict() == Verdict.PENDING) {
                         statusLabel.setText("Submission received, judging in progress...");
-                        statusLabel.setTextFill(Color.web("#aaaaaa"));
+                        statusLabel.setTextFill(Theme.textSecondary());
                         submitButton.setDisable(true);
                         submitButton.setText("Judging...");
                     } else {
@@ -529,7 +514,7 @@ public class ExamView extends StackPane {
             } catch (Exception ex) {
                 Platform.runLater(() -> {
                     statusLabel.setText("Submission error: " + ex.getMessage());
-                    statusLabel.setTextFill(Color.web("#cf6679"));
+                    statusLabel.setTextFill(Theme.danger());
                     submitButton.setDisable(false);
                     submitButton.setText("Submit Code");
                 });
@@ -544,28 +529,28 @@ public class ExamView extends StackPane {
         verdictContainer.getChildren().clear();
 
         Label verdictLabel = new Label("VERDICT: " + response.verdict() + " (Score: " + response.score() + ")");
-        verdictLabel.setFont(Font.font("System", FontWeight.BOLD, 15));
+        verdictLabel.setFont(Theme.font(14, FontWeight.BOLD));
 
         Color color;
         switch (response.verdict()) {
             case AC:
-                color = Color.web("#03dac6");
+                color = Theme.success();
                 statusLabel.setText("All test cases passed!");
                 statusLabel.setTextFill(color);
                 break;
             case TLE:
             case MLE:
-                color = Color.web("#ffb74d");
+                color = Theme.warning();
                 statusLabel.setText("Limit exceeded: " + response.diagnostic());
                 statusLabel.setTextFill(color);
                 break;
             case CE:
-                color = Color.web("#e57373");
+                color = Theme.danger();
                 statusLabel.setText("Compilation failed.");
                 statusLabel.setTextFill(color);
                 break;
             default:
-                color = Color.web("#cf6679");
+                color = Theme.danger();
                 statusLabel.setText(response.diagnostic());
                 statusLabel.setTextFill(color);
                 break;
@@ -577,31 +562,34 @@ public class ExamView extends StackPane {
             TextArea diagArea = new TextArea(response.diagnostic());
             diagArea.setEditable(false);
             diagArea.setPrefRowCount(4);
-            diagArea.setStyle(
-                    "-fx-control-inner-background: #2d2d2d; " +
-                            "-fx-text-fill: #e57373; " +
-                            "-fx-font-family: monospace; " +
+            diagArea.setStyle(String.format(
+                    "-fx-control-inner-background: %s; " +
+                            "-fx-text-fill: %s; " +
+                            "-fx-font-family: 'JetBrains Mono', monospace; " +
                             "-fx-font-size: 12px; " +
-                            "-fx-background-color: #2d2d2d;");
+                            "-fx-background-color: %s;",
+                    Theme.bgPrimaryHex(), Theme.dangerHex(), Theme.bgPrimaryHex()));
             verdictContainer.getChildren().add(diagArea);
         }
 
         if (response.testCases() != null && !response.testCases().isEmpty()) {
             Label casesTitle = new Label("Test Cases:");
-            casesTitle.setFont(Font.font("System", FontWeight.BOLD, 12));
-            casesTitle.setTextFill(Color.web("#888888"));
+            casesTitle.setFont(Theme.font(11, FontWeight.BOLD));
+            casesTitle.setTextFill(Theme.textSecondary());
             verdictContainer.getChildren().add(casesTitle);
 
-            HBox casesBox = new HBox(10);
+            HBox casesBox = new HBox(8);
             casesBox.setPadding(new Insets(5, 0, 5, 0));
             for (SubmissionResponse.TestCaseResult tc : response.testCases()) {
                 Label tcLabel = new Label("Case " + tc.caseIndex() + ": " + tc.verdict());
-                tcLabel.setPadding(new Insets(4, 8, 4, 8));
-                String tcBg = tc.passed() ? "#1b5e20" : "#b71c1c";
-                String tcText = "#ffffff";
+                tcLabel.setFont(Theme.font(11, FontWeight.BOLD));
+                tcLabel.setPadding(new Insets(3, 8, 3, 8));
+                String tcBg = tc.passed() ? "rgba(63, 185, 80, 0.15)" : "rgba(248, 81, 73, 0.15)";
+                String tcBorder = tc.passed() ? Theme.successHex() : Theme.dangerHex();
+                String tcText = tc.passed() ? Theme.successHex() : Theme.dangerHex();
                 tcLabel.setStyle(String.format(
-                        "-fx-background-color: %s; -fx-text-fill: %s; -fx-background-radius: 3; -fx-font-size: 11px;",
-                        tcBg, tcText));
+                        "-fx-background-color: %s; -fx-text-fill: %s; -fx-border-color: %s; -fx-border-radius: 4; -fx-background-radius: 4;",
+                        tcBg, tcText, tcBorder));
                 casesBox.getChildren().add(tcLabel);
             }
             verdictContainer.getChildren().add(casesBox);

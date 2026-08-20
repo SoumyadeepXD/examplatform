@@ -1,16 +1,32 @@
 <!DOCTYPE html>
-<html>
+<html data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <style>
+        :root, html[data-theme="dark"] {
+            --editor-bg: #0d1117;
+            --gutter-bg: #161b22;
+            --border-color: #30363d;
+            --text-color: #e6edf3;
+            --gutter-text: #8d96a0;
+        }
+
+        html[data-theme="light"] {
+            --editor-bg: #ffffff;
+            --gutter-bg: #f6f8fa;
+            --border-color: #d0d7de;
+            --text-color: #1f2328;
+            --gutter-text: #656d76;
+        }
+
         body, html {
             margin: 0;
             padding: 0;
             height: 100%;
             overflow: hidden;
-            background-color: #1e1e1e;
-            color: #d4d4d4;
-            font-family: 'Consolas', 'Fira Code', 'Courier New', Courier, monospace;
+            background-color: var(--editor-bg);
+            color: var(--text-color);
+            font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', Courier, monospace;
         }
         .container {
             display: flex;
@@ -19,8 +35,8 @@
         }
         .line-numbers-container {
             width: 45px;
-            background-color: #1e1e1e;
-            border-right: 1px solid #333333;
+            background-color: var(--gutter-bg);
+            border-right: 1px solid var(--border-color);
             overflow: hidden;
             position: relative;
             user-select: none;
@@ -32,10 +48,11 @@
             width: 100%;
             padding: 10px 10px 10px 0;
             text-align: right;
-            color: #858585;
-            font-size: 14px;
+            color: var(--gutter-text);
+            font-size: 13px;
             line-height: 1.5;
             box-sizing: border-box;
+            font-family: inherit;
         }
         textarea {
             flex: 1;
@@ -43,9 +60,9 @@
             border: none;
             outline: none;
             padding: 10px;
-            background-color: #1e1e1e;
-            color: #d4d4d4;
-            font-size: 14px;
+            background-color: var(--editor-bg);
+            color: var(--text-color);
+            font-size: 13px;
             font-family: inherit;
             resize: none;
             box-sizing: border-box;
@@ -53,6 +70,7 @@
             tab-size: 4;
             white-space: pre;
             overflow: auto;
+            caret-color: var(--text-color);
         }
     </style>
 </head>
@@ -93,10 +111,9 @@
             }
         });
 
-        // Set initial line numbers
         updateLineNumbers();
 
-        // Java bridge interface methods
+        // Java bridge methods
         function setCode(code) {
             editor.value = code;
             updateLineNumbers();
@@ -104,6 +121,10 @@
 
         function getCode() {
             return editor.value;
+        }
+
+        function setTheme(themeName) {
+            document.documentElement.setAttribute('data-theme', themeName === 'light' ? 'light' : 'dark');
         }
     </script>
 </body>

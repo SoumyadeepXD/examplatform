@@ -3,6 +3,7 @@ package com.clgexam.client;
 import com.clgexam.client.service.HttpClientService;
 import com.clgexam.client.ui.ExamView;
 import com.clgexam.client.ui.LoginView;
+import com.clgexam.client.ui.Theme;
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
@@ -16,6 +17,7 @@ public class CodingExamClientApplication extends Application {
 
     @Override
     public void start(Stage stage) {
+        Theme.init();
         this.primaryStage = stage;
         this.httpClientService = new HttpClientService();
 

@@ -14,8 +14,6 @@ import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.*;
-import javafx.scene.paint.Color;
-import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import java.util.List;
 
@@ -36,30 +34,35 @@ public class LeaderboardView extends BorderPane {
         this.httpClientService = httpClientService;
         this.backAction = backAction;
 
-        this.setStyle("-fx-background-color: #121212;");
+        this.setStyle("-fx-background-color: " + Theme.bgPrimaryHex() + ";");
 
         // Top Bar
         HBox topBar = new HBox(15);
-        topBar.setPadding(new Insets(15, 20, 15, 20));
+        topBar.setPadding(new Insets(12, 20, 12, 20));
         topBar.setAlignment(Pos.CENTER_LEFT);
-        topBar.setStyle("-fx-background-color: #1e1e1e; -fx-border-color: #2d2d2d; -fx-border-width: 0 0 1 0;");
+        topBar.setStyle("-fx-background-color: " + Theme.bgSecondaryHex() + "; -fx-border-color: " + Theme.borderColorHex() + "; -fx-border-width: 0 0 1 0;");
 
         Label titleLabel = new Label("Live Exam Leaderboard (Exam ID: " + session.examId() + ")");
-        titleLabel.setFont(Font.font("System", FontWeight.BOLD, 16));
-        titleLabel.setTextFill(Color.web("#e0e0e0"));
+        titleLabel.setFont(Theme.font(14, FontWeight.BOLD));
+        titleLabel.setTextFill(Theme.textPrimary());
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         Button backButton = new Button("Back to Problems");
-        backButton.setFont(Font.font("System", FontWeight.BOLD, 13));
-        backButton.setStyle("-fx-background-color: #3d3d3d; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;");
+        backButton.setFont(Theme.font(12, FontWeight.BOLD));
+        backButton.setStyle(
+                "-fx-background-color: transparent; " +
+                "-fx-text-fill: " + Theme.textPrimaryHex() + "; " +
+                "-fx-border-color: " + Theme.borderColorHex() + "; " +
+                "-fx-border-radius: 4; " +
+                "-fx-background-radius: 4; " +
+                "-fx-cursor: hand;"
+        );
         backButton.setOnAction(e -> {
             cleanup();
             backAction.run();
         });
-        backButton.setOnMouseEntered(e -> backButton.setStyle("-fx-background-color: #505050; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;"));
-        backButton.setOnMouseExited(e -> backButton.setStyle("-fx-background-color: #3d3d3d; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;"));
 
         topBar.getChildren().addAll(titleLabel, spacer, backButton);
         this.setTop(topBar);
@@ -71,10 +74,10 @@ public class LeaderboardView extends BorderPane {
 
         tableView = new TableView<>();
         tableView.setStyle(
-                "-fx-background-color: #1e1e1e; " +
-                "-fx-control-inner-background: #1e1e1e; " +
+                "-fx-background-color: " + Theme.bgSecondaryHex() + "; " +
+                "-fx-control-inner-background: " + Theme.bgSecondaryHex() + "; " +
                 "-fx-background-insets: 0; " +
-                "-fx-border-color: #2d2d2d; " +
+                "-fx-border-color: " + Theme.borderColorHex() + "; " +
                 "-fx-border-radius: 4;"
         );
         VBox.setVgrow(tableView, Priority.ALWAYS);
@@ -82,27 +85,27 @@ public class LeaderboardView extends BorderPane {
         // Columns
         TableColumn<LeaderboardRow, Integer> rankCol = new TableColumn<>("Rank");
         rankCol.setCellValueFactory(new PropertyValueFactory<>("rank"));
-        rankCol.setPrefWidth(80);
+        rankCol.setPrefWidth(90);
         rankCol.setResizable(false);
         rankCol.setStyle("-fx-alignment: CENTER;");
 
         TableColumn<LeaderboardRow, String> nameCol = new TableColumn<>("Student Name");
         nameCol.setCellValueFactory(new PropertyValueFactory<>("studentName"));
-        nameCol.setPrefWidth(300);
+        nameCol.setPrefWidth(320);
 
         TableColumn<LeaderboardRow, Integer> scoreCol = new TableColumn<>("Total Score");
         scoreCol.setCellValueFactory(new PropertyValueFactory<>("totalScore"));
-        scoreCol.setPrefWidth(120);
+        scoreCol.setPrefWidth(130);
         scoreCol.setStyle("-fx-alignment: CENTER;");
 
         TableColumn<LeaderboardRow, Integer> solvedCol = new TableColumn<>("Problems Solved");
         solvedCol.setCellValueFactory(new PropertyValueFactory<>("problemsSolved"));
-        solvedCol.setPrefWidth(150);
+        solvedCol.setPrefWidth(160);
         solvedCol.setStyle("-fx-alignment: CENTER;");
 
         TableColumn<LeaderboardRow, String> timeCol = new TableColumn<>("Last Submission Time");
         timeCol.setCellValueFactory(new PropertyValueFactory<>("lastSubmissionAt"));
-        timeCol.setPrefWidth(220);
+        timeCol.setPrefWidth(240);
 
         tableView.getColumns().addAll(List.of(rankCol, nameCol, scoreCol, solvedCol, timeCol));
         tableView.setItems(dataList);
@@ -116,8 +119,7 @@ public class LeaderboardView extends BorderPane {
                 if (empty || item == null) {
                     setStyle("");
                 } else if (item.studentId().equals(loggedInStudentId)) {
-                    // Modern emerald green tint highlight with bold font
-                    setStyle("-fx-background-color: #1b3d2f; -fx-font-weight: bold;");
+                    setStyle("-fx-background-color: rgba(68, 147, 248, 0.12); -fx-font-weight: bold;");
                 } else {
                     setStyle("");
                 }
@@ -125,8 +127,8 @@ public class LeaderboardView extends BorderPane {
         });
 
         statusLabel = new Label("Loading standings...");
-        statusLabel.setFont(Font.font("System", FontWeight.NORMAL, 13));
-        statusLabel.setTextFill(Color.web("#888888"));
+        statusLabel.setFont(Theme.font(12, FontWeight.NORMAL));
+        statusLabel.setTextFill(Theme.textSecondary());
 
         centerPane.getChildren().addAll(tableView, statusLabel);
         this.setCenter(centerPane);
@@ -143,12 +145,12 @@ public class LeaderboardView extends BorderPane {
                 Platform.runLater(() -> {
                     dataList.setAll(standings);
                     statusLabel.setText("Real-time leaderboard active. Standings sync automatically.");
-                    statusLabel.setTextFill(Color.web("#888888"));
+                    statusLabel.setTextFill(Theme.textSecondary());
                 });
             } catch (Exception ex) {
                 Platform.runLater(() -> {
                     statusLabel.setText("Failed to load initial leaderboard: " + ex.getMessage());
-                    statusLabel.setTextFill(Color.web("#cf6679"));
+                    statusLabel.setTextFill(Theme.danger());
                 });
             }
         }).start();

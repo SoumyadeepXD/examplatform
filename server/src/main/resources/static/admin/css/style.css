@@ -1,28 +1,63 @@
-:root {
-    --bg-primary: #121212;
-    --bg-secondary: #1e1e1e;
-    --border-color: #2d2d2d;
-    --text-primary: #e0e0e0;
-    --text-secondary: #888888;
-    --accent-color: #6200ee;
-    --accent-hover: #7c4dff;
-    --success: #03dac6;
-    --danger: #cf6679;
-    --warning: #ffb74d;
+@font-face {
+    font-family: 'JetBrains Mono';
+    src: url('../fonts/JetBrainsMono-Regular.woff2') format('woff2'),
+         url('../fonts/JetBrainsMono-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'JetBrains Mono';
+    src: url('../fonts/JetBrainsMono-Bold.woff2') format('woff2'),
+         url('../fonts/JetBrainsMono-Bold.ttf') format('truetype');
+    font-weight: 700;
+    font-style: normal;
+}
+
+:root, :root[data-theme="dark"] {
+    --bg-primary: #0d1117;
+    --bg-secondary: #161b22;
+    --border-color: #30363d;
+    --text-primary: #e6edf3;
+    --text-secondary: #8d96a0;
+    --accent-color: #4493f8;
+    --accent-hover: #3178c6;
+    --success: #3fb950;
+    --danger: #f85149;
+    --warning: #d29922;
+}
+
+:root[data-theme="light"] {
+    --bg-primary: #ffffff;
+    --bg-secondary: #f6f8fa;
+    --border-color: #d0d7de;
+    --text-primary: #1f2328;
+    --text-secondary: #656d76;
+    --accent-color: #0969da;
+    --accent-hover: #0550ae;
+    --success: #1a7f37;
+    --danger: #cf222e;
+    --warning: #9a6700;
+}
+
+* {
+    box-sizing: border-box;
 }
 
 body {
     background-color: var(--bg-primary);
     color: var(--text-primary);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-family: "JetBrains Mono", "Fira Code", "IBM Plex Mono", "SF Mono", "Cascadia Code", ui-monospace, "Courier New", monospace;
     margin: 0;
     padding: 0;
+    font-size: 13px;
+    line-height: 1.5;
 }
 
 header {
     background-color: var(--bg-secondary);
     border-bottom: 1px solid var(--border-color);
-    padding: 15px 30px;
+    padding: 12px 24px;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -30,45 +65,48 @@ header {
 
 header h1 {
     margin: 0;
-    font-size: 20px;
+    font-size: 16px;
     font-weight: 700;
+    letter-spacing: -0.2px;
 }
 
-header a, header button {
+header a, header button, .theme-toggle-btn {
     background-color: transparent;
     border: 1px solid var(--border-color);
     color: var(--text-primary);
-    padding: 8px 15px;
+    padding: 6px 12px;
     border-radius: 4px;
     cursor: pointer;
     text-decoration: none;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
-    transition: background 0.2s;
+    font-family: inherit;
+    transition: background 0.15s ease, border-color 0.15s ease;
 }
 
-header a:hover, header button:hover {
+header a:hover, header button:hover, .theme-toggle-btn:hover {
     background-color: var(--border-color);
 }
 
 .container {
-    max-width: 1200px;
-    margin: 30px auto;
+    max-width: 1280px;
+    margin: 24px auto;
     padding: 0 20px;
 }
 
 .card {
     background-color: var(--bg-secondary);
     border: 1px solid var(--border-color);
-    border-radius: 8px;
-    padding: 24px;
-    margin-bottom: 24px;
+    border-radius: 6px;
+    padding: 20px;
+    margin-bottom: 20px;
 }
 
 .card h2 {
     margin-top: 0;
-    margin-bottom: 20px;
-    font-size: 18px;
+    margin-bottom: 16px;
+    font-size: 15px;
+    font-weight: 700;
     border-bottom: 1px solid var(--border-color);
     padding-bottom: 10px;
 }
@@ -76,7 +114,7 @@ header a:hover, header button:hover {
 form {
     display: flex;
     flex-direction: column;
-    gap: 15px;
+    gap: 14px;
 }
 
 .form-group {
@@ -86,7 +124,7 @@ form {
 }
 
 .form-group label {
-    font-size: 13px;
+    font-size: 12px;
     color: var(--text-secondary);
     font-weight: 600;
 }
@@ -94,16 +132,17 @@ form {
 .form-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 15px;
+    gap: 14px;
 }
 
 input, textarea, select {
     background-color: var(--bg-primary);
     border: 1px solid var(--border-color);
     color: var(--text-primary);
-    padding: 10px 14px;
+    padding: 8px 12px;
     border-radius: 4px;
-    font-size: 14px;
+    font-size: 13px;
+    font-family: inherit;
     outline: none;
 }
 
@@ -113,14 +152,15 @@ input:focus, textarea:focus, select:focus {
 
 button.btn {
     background-color: var(--accent-color);
-    border: none;
-    color: white;
-    padding: 11px 20px;
+    border: 1px solid var(--accent-color);
+    color: #ffffff;
+    padding: 8px 16px;
     border-radius: 4px;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
+    font-family: inherit;
     cursor: pointer;
-    transition: background-color 0.2s;
+    transition: background-color 0.15s ease;
 }
 
 button.btn:hover {
@@ -130,43 +170,47 @@ button.btn:hover {
 table {
     width: 100%;
     border-collapse: collapse;
-    margin-top: 15px;
+    margin-top: 10px;
+    font-size: 12px;
 }
 
 th, td {
-    padding: 12px 15px;
+    padding: 10px 12px;
     text-align: left;
     border-bottom: 1px solid var(--border-color);
+    white-space: nowrap;
 }
 
 th {
-    background-color: rgba(255, 255, 255, 0.03);
+    background-color: var(--bg-primary);
     color: var(--text-secondary);
-    font-size: 12px;
+    font-size: 11px;
     text-transform: uppercase;
     font-weight: 700;
+    letter-spacing: 0.3px;
 }
 
 tr:hover {
-    background-color: rgba(255, 255, 255, 0.01);
+    background-color: rgba(125, 125, 125, 0.05);
 }
 
 .status-badge {
     display: inline-block;
-    padding: 4px 8px;
+    padding: 2px 6px;
     border-radius: 4px;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
+    border: 1px solid transparent;
 }
 
-.status-active { background-color: rgba(3, 218, 198, 0.15); color: var(--success); }
-.status-submitted { background-color: rgba(98, 0, 238, 0.15); color: #bb86fc; }
-.status-violated { background-color: rgba(207, 102, 121, 0.15); color: var(--danger); }
-.status-disconnected { background-color: rgba(255, 183, 77, 0.15); color: var(--warning); }
+.status-active { background-color: rgba(63, 185, 80, 0.1); color: var(--success); border-color: rgba(63, 185, 80, 0.3); }
+.status-submitted { background-color: rgba(68, 147, 248, 0.1); color: var(--accent-color); border-color: rgba(68, 147, 248, 0.3); }
+.status-violated { background-color: rgba(248, 81, 73, 0.1); color: var(--danger); border-color: rgba(248, 81, 73, 0.3); }
+.status-disconnected { background-color: rgba(210, 153, 34, 0.1); color: var(--warning); border-color: rgba(210, 153, 34, 0.3); }
 
 .severity-hard {
-    background-color: rgba(207, 102, 121, 0.2) !important;
+    background-color: rgba(248, 81, 73, 0.15) !important;
 }
 
 /* Tabs */
@@ -174,16 +218,17 @@ tr:hover {
     display: flex;
     border-bottom: 1px solid var(--border-color);
     margin-bottom: 20px;
-    gap: 10px;
+    gap: 8px;
 }
 
 .tab-btn {
     background: transparent;
     border: none;
     color: var(--text-secondary);
-    padding: 12px 20px;
-    font-size: 14px;
+    padding: 10px 16px;
+    font-size: 13px;
     font-weight: 600;
+    font-family: inherit;
     cursor: pointer;
     border-bottom: 2px solid transparent;
 }
@@ -207,18 +252,19 @@ tr:hover {
 
 /* Alert boxes */
 .alert {
-    padding: 15px;
+    padding: 12px 16px;
     border-radius: 4px;
-    margin-bottom: 20px;
-    font-size: 14px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    border: 1px solid transparent;
 }
 .alert-success {
-    background-color: rgba(3, 218, 198, 0.15);
-    border: 1px solid var(--success);
+    background-color: rgba(63, 185, 80, 0.1);
+    border-color: var(--success);
     color: var(--success);
 }
 .alert-danger {
-    background-color: rgba(207, 102, 121, 0.15);
-    border: 1px solid var(--danger);
+    background-color: rgba(248, 81, 73, 0.1);
+    border-color: var(--danger);
     color: var(--danger);
 }

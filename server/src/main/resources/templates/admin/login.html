@@ -3,29 +3,59 @@
 <head>
     <title>Admin Login - Aegis Console</title>
     <link rel="stylesheet" th:href="@{/admin/css/style.css}">
+    <script>
+        (function() {
+            const saved = localStorage.getItem('theme');
+            const theme = saved ? saved : (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+        function toggleTheme() {
+            const current = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', current);
+            localStorage.setItem('theme', current);
+            updateThemeToggleBtn();
+        }
+        function updateThemeToggleBtn() {
+            const btn = document.getElementById('themeToggleBtn');
+            if (btn) {
+                const current = document.documentElement.getAttribute('data-theme');
+                btn.textContent = current === 'light' ? '[Theme: Light]' : '[Theme: Dark]';
+            }
+        }
+        document.addEventListener('DOMContentLoaded', updateThemeToggleBtn);
+    </script>
     <style>
         .login-container {
             max-width: 400px;
-            margin: 100px auto;
+            margin: 80px auto;
             padding: 0 20px;
         }
         .login-logo {
             text-align: center;
-            margin-bottom: 30px;
+            margin-bottom: 24px;
         }
         .login-logo h1 {
-            font-size: 24px;
-            color: #bb86fc;
+            font-size: 20px;
+            color: var(--accent-color);
             margin: 0;
+            letter-spacing: -0.3px;
         }
         .login-logo p {
             color: var(--text-secondary);
-            margin: 5px 0 0 0;
-            font-size: 13px;
+            margin: 6px 0 0 0;
+            font-size: 12px;
+        }
+        .top-bar {
+            display: flex;
+            justify-content: flex-end;
+            padding: 15px 25px;
         }
     </style>
 </head>
 <body>
+    <div class="top-bar">
+        <button id="themeToggleBtn" onclick="toggleTheme()" class="theme-toggle-btn">[Theme: Dark]</button>
+    </div>
     <div class="login-container">
         <div class="login-logo">
             <h1>AEGIS CONSOLE</h1>

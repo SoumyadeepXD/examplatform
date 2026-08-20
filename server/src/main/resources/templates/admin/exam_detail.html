@@ -3,12 +3,33 @@
 <head>
     <title th:text="${exam.title + ' - Aegis Console'}">Exam Details</title>
     <link rel="stylesheet" th:href="@{/admin/css/style.css}">
+    <script>
+        (function() {
+            const saved = localStorage.getItem('theme');
+            const theme = saved ? saved : (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+        function toggleTheme() {
+            const current = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', current);
+            localStorage.setItem('theme', current);
+            updateThemeToggleBtn();
+        }
+        function updateThemeToggleBtn() {
+            const btn = document.getElementById('themeToggleBtn');
+            if (btn) {
+                const current = document.documentElement.getAttribute('data-theme');
+                btn.textContent = current === 'light' ? '[Theme: Light]' : '[Theme: Dark]';
+            }
+        }
+        document.addEventListener('DOMContentLoaded', updateThemeToggleBtn);
+    </script>
     <style>
         .exam-meta {
             display: flex;
-            gap: 30px;
+            gap: 20px;
             color: var(--text-secondary);
-            font-size: 14px;
+            font-size: 13px;
             margin-top: 5px;
         }
         .exam-meta span strong {
@@ -18,22 +39,22 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 15px;
-            background-color: rgba(255, 255, 255, 0.02);
+            padding: 12px 16px;
+            background-color: var(--bg-primary);
             border: 1px solid var(--border-color);
             border-radius: 4px;
             cursor: pointer;
-            margin-top: 15px;
+            margin-top: 12px;
         }
         .problem-body {
             display: none;
-            padding: 20px;
+            padding: 16px;
             border: 1px solid var(--border-color);
             border-top: none;
-            background-color: rgba(0, 0, 0, 0.1);
+            background-color: var(--bg-primary);
             border-bottom-left-radius: 4px;
             border-bottom-right-radius: 4px;
-            margin-bottom: 15px;
+            margin-bottom: 12px;
         }
         .problem-body.active {
             display: block;
@@ -50,8 +71,9 @@
                 <span>Duration: <strong th:text="${exam.durationMinutes + ' mins'}">60 mins</strong></span>
             </div>
         </div>
-        <div>
-            <a th:href="@{/admin/exams}" style="margin-right: 10px;">&larr; Back to Exams</a>
+        <div style="display: flex; gap: 12px; align-items: center;">
+            <button id="themeToggleBtn" onclick="toggleTheme()" class="theme-toggle-btn">[Theme: Dark]</button>
+            <a th:href="@{/admin/exams}">&larr; Back to Exams</a>
         </div>
     </header>
 
@@ -73,7 +95,7 @@
                         <h2>Exam Problems</h2>
                         <div th:each="problem : ${problems}">
                             <div class="problem-header" th:onclick="'toggleProblem(' + ${problem.id} + ')'">
-                                <span style="font-weight: 600; color: #bb86fc;" th:text="${problem.title}">Problem Title</span>
+                                <span style="font-weight: 600; color: var(--accent-color);" th:text="${problem.title}">Problem Title</span>
                                 <span style="font-size: 13px; color: var(--text-secondary);" th:text="${'Limits: ' + problem.timeLimitMs + 'ms / ' + problem.memoryLimitMb + 'MB'}">2000ms / 256MB</span>
                             </div>
                             <div th:id="'problem-body-' + ${problem.id}" class="problem-body">
