@@ -34,7 +34,7 @@ public class ExamSessionEntity {
     private LocalDateTime lastHeartbeat;
 
     @Column(nullable = false, length = 20)
-    private String status; // 'ACTIVE', 'COMPLETED'
+    private String status;
 
     protected ExamSessionEntity() {
     }

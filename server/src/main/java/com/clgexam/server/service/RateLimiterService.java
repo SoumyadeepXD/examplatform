@@ -13,13 +13,11 @@ public class RateLimiterService {
     private final ConcurrentHashMap<String, Bucket> submissionBuckets = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, Bucket> violationBuckets = new ConcurrentHashMap<>();
 
-    // 1 submission every 5 seconds
     private final Bandwidth submissionLimit = Bandwidth.builder()
             .capacity(1)
             .refillIntervally(1, Duration.ofSeconds(5))
             .build();
 
-    // 1 violation every 1 second
     private final Bandwidth violationLimit = Bandwidth.builder()
             .capacity(1)
             .refillIntervally(1, Duration.ofSeconds(1))

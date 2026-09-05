@@ -65,7 +65,6 @@ public class StudentService {
             throw new BadRequestException("Student is not enrolled in this exam");
         }
 
-        // Find or create session
         ExamSessionEntity session = examSessionRepository.findByStudent_IdAndExam_Id(student.getId(), exam.getId())
                 .orElseGet(() -> new ExamSessionEntity(student, exam, "ACTIVE"));
 

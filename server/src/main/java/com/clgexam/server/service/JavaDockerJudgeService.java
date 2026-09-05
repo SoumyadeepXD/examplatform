@@ -237,8 +237,7 @@ public class JavaDockerJudgeService {
         try {
             try (var processInput = process.getOutputStream()) {
                 processInput.write(stdin.getBytes(StandardCharsets.UTF_8));
-            } catch (IOException ex) {
-                // The submitted program may exit before consuming stdin; keep judging from exit code/output.
+            } catch (IOException ignored) {
             }
 
             boolean finished = process.waitFor(timeoutMillis, TimeUnit.MILLISECONDS);
@@ -332,8 +331,7 @@ public class JavaDockerJudgeService {
             ).start();
             killProcess.waitFor(2, TimeUnit.SECONDS);
             killProcess.destroyForcibly();
-        } catch (IOException ex) {
-            // Best-effort cleanup; the primary timeout verdict has already been decided.
+        } catch (IOException ignored) {
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
         }
@@ -384,12 +382,10 @@ public class JavaDockerJudgeService {
             paths.sorted(Comparator.reverseOrder()).forEach(file -> {
                 try {
                     Files.deleteIfExists(file);
-                } catch (IOException ex) {
-                    // Temporary judge workspaces are best-effort cleanup.
+                } catch (IOException ignored) {
                 }
             });
-        } catch (IOException ex) {
-            // Temporary judge workspaces are best-effort cleanup.
+        } catch (IOException ignored) {
         }
     }
 

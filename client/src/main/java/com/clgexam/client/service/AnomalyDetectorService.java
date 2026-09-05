@@ -33,7 +33,7 @@ public class AnomalyDetectorService {
     private boolean initialized = false;
 
     private final Queue<BufferedImage> rollingBuffer = new ConcurrentLinkedQueue<>();
-    private static final int ROLLING_BUFFER_MAX_SIZE = 40; // ~20 seconds at 2 FPS
+    private static final int ROLLING_BUFFER_MAX_SIZE = 40;
 
     private final List<PendingClip> pendingClips = Collections.synchronizedList(new ArrayList<>());
     private final Map<String, Long> lastTriggerTimeMap = new ConcurrentHashMap<>();
@@ -43,7 +43,7 @@ public class AnomalyDetectorService {
     private int consecutiveLookingAwayTicks = 0;
 
     private long lastAnalysisTimeMs = 0;
-    private static final long ANALYSIS_INTERVAL_MS = 500; // 2 FPS
+    private static final long ANALYSIS_INTERVAL_MS = 500;
 
     public AnomalyDetectorService(HttpClientService httpClientService, Long sessionId) {
         this.httpClientService = httpClientService;
@@ -83,7 +83,6 @@ public class AnomalyDetectorService {
     public void processFrame(BufferedImage frame) {
         if (frame == null) return;
 
-        // Maintain rolling buffer (~20 seconds of lead-up context)
         rollingBuffer.add(deepCopyImage(frame));
         while (rollingBuffer.size() > ROLLING_BUFFER_MAX_SIZE) {
             rollingBuffer.poll();
@@ -125,13 +124,12 @@ public class AnomalyDetectorService {
             Rect[] facesArray = faces.toArray();
             int count = facesArray.length;
 
-            // Check 1: Face Presence (Zero faces for >= 10s or >=2 faces for >= 2s)
             if (count == 0) {
                 consecutiveNoFaceTicks++;
                 consecutiveMultiFaceTicks = 0;
                 consecutiveLookingAwayTicks = 0;
 
-                if (consecutiveNoFaceTicks >= 20) { // 20 ticks * 0.5s = 10s
+                if (consecutiveNoFaceTicks >= 20) {
                     triggerAnomaly("ANOMALY_NO_FACE", "No face detected in frame for 10+ seconds.");
                     consecutiveNoFaceTicks = 0;
                 }
@@ -140,15 +138,14 @@ public class AnomalyDetectorService {
                 consecutiveNoFaceTicks = 0;
                 consecutiveLookingAwayTicks = 0;
 
-                if (consecutiveMultiFaceTicks >= 4) { // 4 ticks * 0.5s = 2s
+                if (consecutiveMultiFaceTicks >= 4) {
                     triggerAnomaly("ANOMALY_MULTIPLE_FACES", "Multiple faces (" + count + ") detected in frame.");
                     consecutiveMultiFaceTicks = 0;
                 }
-            } else { // Exactly 1 face
+            } else {
                 consecutiveNoFaceTicks = 0;
                 consecutiveMultiFaceTicks = 0;
 
-                // Check 2: Head Orientation / Gaze (looking away for >= 5s)
                 Rect face = facesArray[0];
                 double faceCenterX = face.x + (face.width / 2.0);
                 double frameCenterX = mat.width() / 2.0;
@@ -157,7 +154,7 @@ public class AnomalyDetectorService {
 
                 if (horizontalOffsetRatio > 0.25 || aspect > 1.35 || aspect < 0.60) {
                     consecutiveLookingAwayTicks++;
-                    if (consecutiveLookingAwayTicks >= 10) { // 10 ticks * 0.5s = 5s
+                    if (consecutiveLookingAwayTicks >= 10) {
                         triggerAnomaly("ANOMALY_LOOKING_AWAY", "Student face turned away from screen for 5+ seconds.");
                         consecutiveLookingAwayTicks = 0;
                     }
@@ -165,8 +162,7 @@ public class AnomalyDetectorService {
                     consecutiveLookingAwayTicks = 0;
                 }
             }
-        } catch (Exception e) {
-            // Ignore frame processing errors
+        } catch (Exception ignored) {
         } finally {
             if (mat != null) mat.release();
             if (gray != null) gray.release();
@@ -177,29 +173,24 @@ public class AnomalyDetectorService {
         long now = System.currentTimeMillis();
         Long lastTrigger = lastTriggerTimeMap.get(type);
         if (lastTrigger != null && (now - lastTrigger < 30000)) {
-            // Cooldown 30s per anomaly type to prevent clip flooding
             return;
         }
         lastTriggerTimeMap.put(type, now);
 
         System.out.println("ANOMALY TRIGGERED: " + type + " - " + detail);
 
-        // Snapshot lead-up frames from rolling buffer
         List<BufferedImage> clipFrames = new ArrayList<>(rollingBuffer);
 
         new Thread(() -> {
             try {
-                // 1. Fire lightweight REST metadata POST immediately
                 Long violationId = httpClientService.reportViolation(sessionId, type, detail);
                 if (violationId == null) {
                     violationId = System.currentTimeMillis();
                 }
 
-                // 2. Wait ~10s to collect post-trigger follow-up frames
                 Thread.sleep(10000);
                 clipFrames.addAll(new ArrayList<>(rollingBuffer));
 
-                // 3. Save clip locally
                 File clipFile = writeClipToFile(clipFrames, violationId, type);
                 if (clipFile != null && clipFile.exists()) {
                     int durationSecs = Math.max(1, clipFrames.size() / 2);
@@ -226,7 +217,7 @@ public class AnomalyDetectorService {
             VideoWriter writer = new VideoWriter(
                     clipFile.getAbsolutePath(),
                     VideoWriter.fourcc('M', 'J', 'P', 'G'),
-                    2.0, // 2 FPS
+                    2.0,
                     frameSize,
                     true
             );
@@ -273,7 +264,6 @@ public class AnomalyDetectorService {
                 }
             }
 
-            // CRITICAL REQUIREMENT: Delete local file after upload attempt
             if (clip.clipFile().exists()) {
                 boolean deleted = clip.clipFile().delete();
                 System.out.println("Deleted local clip file: " + clip.clipFile().getName() + " (success=" + deleted + ")");

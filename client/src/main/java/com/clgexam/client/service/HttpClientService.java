@@ -207,8 +207,7 @@ public class HttpClientService {
             if (node.has("violationId")) {
                 return node.get("violationId").asLong();
             }
-        } catch (Exception e) {
-            // Ignore
+        } catch (Exception ignored) {
         }
         return null;
     }
@@ -249,8 +248,7 @@ public class HttpClientService {
             if (node.has("message")) {
                 return node.get("message").asText();
             }
-        } catch (Exception e) {
-            // Ignore
+        } catch (Exception ignored) {
         }
         return null;
     }

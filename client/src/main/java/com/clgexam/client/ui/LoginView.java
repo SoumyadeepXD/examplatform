@@ -49,7 +49,6 @@ public class LoginView extends VBox {
         this.setSpacing(14);
         this.setPadding(new Insets(20));
 
-        // Top bar with Theme toggle button
         HBox topBar = new HBox();
         topBar.setAlignment(Pos.CENTER_RIGHT);
         topBar.setMaxWidth(340);
@@ -57,7 +56,6 @@ public class LoginView extends VBox {
         themeToggleButton.setOnAction(e -> toggleTheme());
         topBar.getChildren().add(themeToggleButton);
 
-        // Header Title
         titleLabel = new Label("AEGIS SHIELD");
         titleLabel.setFont(Theme.font(20, FontWeight.BOLD));
 
@@ -67,7 +65,6 @@ public class LoginView extends VBox {
         VBox headerBox = new VBox(4, titleLabel, subtitleLabel);
         headerBox.setAlignment(Pos.CENTER);
 
-        // Exam ID box
         VBox examIdBox = new VBox(4);
         examIdBox.setMaxWidth(340);
         examIdBox.setAlignment(Pos.CENTER_LEFT);
@@ -77,7 +74,6 @@ public class LoginView extends VBox {
         examIdField.setText("1");
         examIdBox.getChildren().addAll(examIdLabel, examIdField);
 
-        // Camera Preview StackPane
         cameraContainer = new StackPane();
         cameraContainer.setMinWidth(340);
         cameraContainer.setMinHeight(220);
@@ -93,14 +89,12 @@ public class LoginView extends VBox {
 
         cameraContainer.getChildren().addAll(cameraPlaceholder, cameraPreview);
 
-        // Status Label
         statusLabel = new Label("Starting camera preview...");
         statusLabel.setFont(Theme.font(12, FontWeight.BOLD));
         statusLabel.setWrapText(true);
         statusLabel.setMaxWidth(340);
         statusLabel.setAlignment(Pos.CENTER);
 
-        // Fallback Section
         VBox fallbackBox = new VBox(6);
         fallbackBox.setMaxWidth(340);
         fallbackBox.setAlignment(Pos.CENTER);
@@ -347,8 +341,7 @@ public class LoginView extends VBox {
                 props.load(in);
                 this.institutionName = props.getProperty("institution.name", "IEM-UEM");
             }
-        } catch (Exception e) {
-            // Use defaults
+        } catch (Exception ignored) {
         }
     }
 }

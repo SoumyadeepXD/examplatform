@@ -30,7 +30,6 @@ public class CodingExamClientApplication extends Application {
 
         stage.setTitle("Aegis Shield");
 
-        // Clean camera release if window is closed
         stage.setOnCloseRequest(e -> {
             if (currentLoginView != null) {
                 currentLoginView.stopCamera();
@@ -50,8 +49,7 @@ public class CodingExamClientApplication extends Application {
                 props.load(in);
                 return Boolean.parseBoolean(props.getProperty("devMode", "true"));
             }
-        } catch (Exception e) {
-            // ignore
+        } catch (Exception ignored) {
         }
         return true;
     }
@@ -67,7 +65,7 @@ public class CodingExamClientApplication extends Application {
         });
 
         this.currentLoginView = loginView;
-        Scene loginScene = new Scene(loginView, 640, 520); // slightly taller to fit webcam preview nicely
+        Scene loginScene = new Scene(loginView, 640, 520);
         primaryStage.setScene(loginScene);
     }
 

@@ -101,8 +101,6 @@ public class AdminWebController {
                 .orElseThrow(() -> new NotFoundException("Exam not found: " + examId));
         
         List<ProblemEntity> problems = problemRepository.findByExam_Id(examId);
-        
-        // Map problems to their test cases
         Map<Long, List<com.clgexam.server.domain.TestCaseEntity>> problemTestCases = new HashMap<>();
         for (ProblemEntity problem : problems) {
             problemTestCases.put(problem.getId(), testCaseRepository.findByProblem_IdOrderByIdAsc(problem.getId()));

@@ -35,8 +35,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                             String examIdStr = segments[segments.length - 1];
                             try {
                                 attributes.put("examId", Long.parseLong(examIdStr));
-                            } catch (NumberFormatException e) {
-                                // Ignore
+                            } catch (NumberFormatException ignored) {
                             }
                         }
                         return true;

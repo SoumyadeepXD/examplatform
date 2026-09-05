@@ -33,28 +33,23 @@ public class WindowsLockdownHelper {
                     int vkCode = info.vkCode;
                     boolean altDown = (info.flags & 0x20) != 0;
 
-                    // 1. Block Left/Right Windows keys (0x5B, 0x5C)
                     if (vkCode == 0x5B || vkCode == 0x5C) {
                         return new LRESULT(1);
                     }
 
-                    // 2. Block Alt+Tab (Alt down + Tab key 0x09)
                     if (vkCode == 0x09 && altDown) {
                         return new LRESULT(1);
                     }
 
-                    // 3. Block Alt+F4 (Alt down + F4 key 0x73)
                     if (vkCode == 0x73 && altDown) {
                         return new LRESULT(1);
                     }
 
-                    // 4. Block Alt+Esc (0x1B + altDown)
                     if (vkCode == 0x1B && altDown) {
                         return new LRESULT(1);
                     }
 
-                    // 5. Block Ctrl+Esc (Ctrl state check via GetAsyncKeyState)
-                    short ctrlState = User32.INSTANCE.GetAsyncKeyState(0x11); // 0x11 is VK_CONTROL
+                    short ctrlState = User32.INSTANCE.GetAsyncKeyState(0x11);
                     if (vkCode == 0x1B && (ctrlState & 0x8000) != 0) {
                         return new LRESULT(1);
                     }

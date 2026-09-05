@@ -107,7 +107,6 @@ public class ExamView extends StackPane {
         this.mainLayout = new BorderPane();
         mainLayout.setStyle("-fx-background-color: " + Theme.bgPrimaryHex() + ";");
 
-        // Top Navigation Bar
         HBox topBar = new HBox();
         topBar.setPadding(new Insets(12, 20, 12, 20));
         topBar.setAlignment(Pos.CENTER_LEFT);
@@ -152,7 +151,6 @@ public class ExamView extends StackPane {
                 studentInfoLabel);
         mainLayout.setTop(topBar);
 
-        // Left Pane: Problem List + Description
         VBox leftPane = new VBox();
         leftPane.setPadding(new Insets(10));
         leftPane.setSpacing(10);
@@ -202,7 +200,6 @@ public class ExamView extends StackPane {
 
         leftPane.getChildren().addAll(problemsTitle, problemListView, statementTitle, descriptionWebView);
 
-        // Right Pane: Editor + Control panel
         VBox rightPane = new VBox();
         rightPane.setPadding(new Insets(10));
         rightPane.setSpacing(10);
@@ -221,8 +218,7 @@ public class ExamView extends StackPane {
                 editorLoaded = true;
                 try {
                     editorWebView.getEngine().executeScript("setTheme('" + (Theme.isDark() ? "dark" : "light") + "')");
-                } catch (Exception ex) {
-                    // Ignore
+                } catch (Exception ignored) {
                 }
                 if (currentProblem != null) {
                     loadCodeToEditor(getCodeForProblem(currentProblem));
@@ -235,7 +231,6 @@ public class ExamView extends StackPane {
             editorWebView.getEngine().load(editorUrl.toExternalForm());
         }
 
-        // Submissions & Verdicts section
         VBox submissionPanel = new VBox(10);
         submissionPanel.setPadding(new Insets(12));
         submissionPanel.setStyle(
@@ -265,7 +260,6 @@ public class ExamView extends StackPane {
         submissionPanel.getChildren().addAll(controlBox, verdictContainer);
         rightPane.getChildren().addAll(editorTitle, editorWebView, submissionPanel);
 
-        // Split Pane
         SplitPane splitPane = new SplitPane();
         splitPane.setOrientation(Orientation.HORIZONTAL);
         splitPane.getItems().addAll(leftPane, rightPane);
@@ -274,7 +268,6 @@ public class ExamView extends StackPane {
 
         mainLayout.setCenter(splitPane);
 
-        // Build blockOverlay warning pane
         blockOverlay = new VBox(20);
         blockOverlay.setStyle("-fx-background-color: rgba(18, 18, 18, 0.95);");
         blockOverlay.setAlignment(Pos.CENTER);
@@ -285,14 +278,11 @@ public class ExamView extends StackPane {
         blockOverlay.setVisible(false);
         blockOverlay.setManaged(false);
 
-        // Add mainLayout and blockOverlay to StackPane (this)
         this.getChildren().addAll(mainLayout, blockOverlay);
 
-        // Scene assignment listener
         this.sceneProperty().addListener((obs, oldScene, newScene) -> {
             if (newScene != null) {
                 setupSceneFilters(newScene);
-                // Listen to window focus loss (soft violation)
                 newScene.windowProperty().addListener((obsW, oldW, newW) -> {
                     if (newW != null) {
                         newW.focusedProperty().addListener((obsF, oldF, isFocused) -> {
@@ -322,10 +312,8 @@ public class ExamView extends StackPane {
             }
         });
 
-        // Disable WebView context menu
         editorWebView.setContextMenuEnabled(false);
 
-        // Scanners & hooks initialization
         if (!devMode) {
             WindowsLockdownHelper.installHook();
             startMonitorCheck();
@@ -468,8 +456,7 @@ public class ExamView extends StackPane {
                     .replace("`", "\\`")
                     .replace("$", "\\$");
             editorWebView.getEngine().executeScript(String.format("setCode(`%s`)", escapedCode));
-        } catch (Exception ex) {
-            // Ignore
+        } catch (Exception ignored) {
         }
     }
 
@@ -728,8 +715,7 @@ public class ExamView extends StackPane {
             try {
                 editorWebView.getEngine().executeScript(
                         "document.getElementById('editor').readOnly = true; document.getElementById('editor').disabled = true;");
-            } catch (Exception e) {
-                // Ignore
+            } catch (Exception ignored) {
             }
         }
 
@@ -816,8 +802,7 @@ public class ExamView extends StackPane {
                     this.blacklist = List.of(bl.split(","));
                 }
             }
-        } catch (Exception e) {
-            // Use defaults
+        } catch (Exception ignored) {
         }
         System.out.println("Client Lockdown Config - devMode: " + devMode + ", shutdownEnabled: " + shutdownEnabled
                 + ", blacklist: " + blacklist);
@@ -828,12 +813,10 @@ public class ExamView extends StackPane {
             boolean isMacMeta = System.getProperty("os.name").toLowerCase().contains("mac") && event.isMetaDown();
             String code = event.getCode().toString();
 
-            // Block Escape key if in full screen
             if (!devMode && event.getCode() == KeyCode.ESCAPE) {
                 event.consume();
             }
 
-            // Developer escape key combo: Ctrl+Shift+Alt+Q
             if (event.isControlDown() && event.isShiftDown() && event.isAltDown() && event.getCode() == KeyCode.Q) {
                 System.out.println("Developer backdoor escape triggered.");
                 cleanup();
@@ -841,10 +824,6 @@ public class ExamView extends StackPane {
                 System.exit(0);
             }
 
-            // Block copy/paste shortcuts inside the editor (log CLIPBOARD_PASTE violation)
-            // Paste (Cmd+V / Ctrl+V)
-            // Block copy/paste shortcuts inside the editor (log CLIPBOARD_PASTE violation)
-            // Paste (Cmd+V / Ctrl+V) — only enforced outside devMode.
             if (!devMode && (isMacMeta || event.isControlDown()) && "V".equals(code)) {
                 event.consume();
                 fireViolation("CLIPBOARD_PASTE", "Attempted clipboard paste shortcut");
@@ -852,7 +831,6 @@ public class ExamView extends StackPane {
                 statusLabel.setTextFill(Color.web("#cf6679"));
             }
 
-            // Consume system shortcuts on macOS — only enforced outside devMode.
             if (!devMode && isMacMeta && ("M".equals(code) || "H".equals(code) || "Q".equals(code))) {
                 event.consume();
                 fireViolation("SHORTCUT_ATTEMPT", "Attempted system shortcut: Cmd+" + code);
@@ -953,8 +931,7 @@ public class ExamView extends StackPane {
                 editorWebView.getEngine().executeScript(
                         "document.getElementById('editor').readOnly = true; " +
                                 "document.getElementById('editor').disabled = true;");
-            } catch (Exception e) {
-                // Ignore
+            } catch (Exception ignored) {
             }
         }
 
@@ -979,8 +956,7 @@ public class ExamView extends StackPane {
 
             try {
                 Thread.sleep(2500);
-            } catch (InterruptedException e) {
-                // Ignore
+            } catch (InterruptedException ignored) {
             }
 
             Platform.runLater(this::executeSystemShutdown);
@@ -1003,7 +979,7 @@ public class ExamView extends StackPane {
                 System.out.println("macOS shutdown command executing...");
                 Runtime.getRuntime()
                         .exec(new String[] { "osascript", "-e", "tell app \"System Events\" to shut down" });
-            } else { // Linux
+            } else {
                 Runtime.getRuntime().exec(new String[] { "systemctl", "poweroff" });
             }
         } catch (Exception e) {

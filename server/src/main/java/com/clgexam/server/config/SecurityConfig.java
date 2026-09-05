@@ -37,7 +37,7 @@ public class SecurityConfig {
     public SecurityFilterChain adminSecurityFilterChain(HttpSecurity http) throws Exception {
         return http
                 .securityMatcher("/admin/**", "/api/admin/**")
-                .csrf(csrf -> csrf.disable()) // Disable CSRF for LAN testing simplicity
+                .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/admin/login", "/admin/css/**", "/admin/js/**", "/admin/fonts/**").permitAll()
                         .anyRequest().hasRole("ADMIN")

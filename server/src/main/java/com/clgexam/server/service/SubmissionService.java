@@ -79,7 +79,6 @@ public class SubmissionService {
                 request.autosubmit()
         ));
 
-        // Start async judging
         asyncJudgeService.runJudgeAsync(submission.getId(), exam.getId(), student.getId());
 
         return new SubmissionResponse(

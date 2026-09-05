@@ -35,7 +35,6 @@ public class WebSocketEventListener {
         StompHeaderAccessor headerAccessor = StompHeaderAccessor.wrap(event.getMessage());
         String destination = headerAccessor.getDestination();
         if (destination != null && destination.startsWith("/topic/exam/") && destination.endsWith("/time")) {
-            // Destination looks like /topic/exam/{examId}/time
             String[] segments = destination.split("/");
             if (segments.length >= 4) {
                 try {
@@ -54,8 +53,7 @@ public class WebSocketEventListener {
                         );
                         messagingTemplate.convertAndSend(destination, response);
                     });
-                } catch (NumberFormatException e) {
-                    // Ignore
+                } catch (NumberFormatException ignored) {
                 }
             }
         }

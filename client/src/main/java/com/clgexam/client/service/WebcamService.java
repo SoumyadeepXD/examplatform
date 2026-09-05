@@ -103,8 +103,7 @@ public class WebcamService {
                 if (webcam.isOpen()) {
                     webcam.close();
                 }
-            } catch (Exception e) {
-                // Ignore
+            } catch (Exception ignored) {
             }
             webcam = null;
         }
@@ -121,7 +120,7 @@ public class WebcamService {
                 String qrResult = decodeQr(image);
                 if (qrResult != null) {
                     QrCallback cb = qrCallback;
-                    qrCallback = null; // Consume QR callback
+                    qrCallback = null;
                     Platform.runLater(() -> cb.onQrDecoded(qrResult));
                 }
             }
@@ -136,8 +135,7 @@ public class WebcamService {
             if (rawFrameCallback != null) {
                 rawFrameCallback.onRawFrameReceived(image);
             }
-        } catch (Exception ex) {
-            // Ignore
+        } catch (Exception ignored) {
         }
     }
 

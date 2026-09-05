@@ -42,7 +42,6 @@ public class LeaderboardService {
 
     @Transactional(readOnly = true)
     public List<LeaderboardRow> getLeaderboard(Long examId) {
-        // 1. Get active student IDs from sessions
         List<ExamSessionEntity> activeSessions = examSessionRepository.findByExam_IdAndStatusIn(
                 examId,
                 List.of("ACTIVE", "SUBMITTED")
@@ -54,12 +53,9 @@ public class LeaderboardService {
         Map<Long, String> studentNames = activeSessions.stream()
                 .collect(Collectors.toMap(s -> s.getStudent().getId(), s -> s.getStudent().getName(), (a, b) -> a));
 
-        // 2. Fetch all non-draft submissions for the exam
         List<SubmissionEntity> allSubs = submissionRepository.findByExam_IdAndVerdictNot(examId, Verdict.DRAFT);
 
-        // Map of Student ID -> Map of Problem ID -> Best Score Submission
         Map<Long, Map<Long, SubmissionEntity>> studentBestSubs = new HashMap<>();
-        // Map of Student ID -> Total attempts count
         Map<Long, Integer> studentTotalAttempts = new HashMap<>();
 
         for (SubmissionEntity sub : allSubs) {
@@ -79,7 +75,6 @@ public class LeaderboardService {
             }
         }
 
-        // 3. Compile candidates
         List<Candidate> candidates = new ArrayList<>();
         DateTimeFormatter formatter = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
 
@@ -105,10 +100,6 @@ public class LeaderboardService {
             candidates.add(new Candidate(studentId, name, totalScore, problemsSolved, lastSubmissionAt, attempts));
         }
 
-        // 4. Sort candidates according to tie-break logic:
-        //    a. totalScore (descending)
-        //    b. totalAttempts (ascending)
-        //    c. lastSubmissionAt (ascending - earlier completion first)
         candidates.sort((a, b) -> {
             if (b.totalScore != a.totalScore) {
                 return Integer.compare(b.totalScore, a.totalScore);
@@ -122,7 +113,6 @@ public class LeaderboardService {
             return a.lastSubmissionAt.compareTo(b.lastSubmissionAt);
         });
 
-        // 5. Build DTO list with ranks
         List<LeaderboardRow> rows = new ArrayList<>();
         int rank = 1;
         for (int i = 0; i < candidates.size(); i++) {

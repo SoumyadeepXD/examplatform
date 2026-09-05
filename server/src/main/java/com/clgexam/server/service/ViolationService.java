@@ -34,19 +34,16 @@ public class ViolationService {
         ExamSessionEntity session = examSessionRepository.findById(request.sessionId())
                 .orElseThrow(() -> new NotFoundException("Session not found: " + request.sessionId()));
 
-        // 1. Classification
         String severity = "SOFT";
         String type = request.type();
         if ("CLOSE_ATTEMPT".equals(type) || "HOOK_TAMPER".equals(type) || "EXTRA_MONITOR".equals(type) || "ANOMALY_MULTIPLE_FACES".equals(type)) {
             severity = "HARD";
         }
 
-        // Save violation
         ViolationEntity violation = new ViolationEntity(session, type, request.detail(), severity);
         violation = violationRepository.save(violation);
         System.out.println("Recorded " + severity + " violation " + type + " for session ID " + request.sessionId());
 
-        // 2. Escalation logic
         boolean shouldEscalate = "HARD".equals(severity);
         if (!shouldEscalate && "FOCUS_LOST".equals(type)) {
             long focusLostCount = violationRepository.countBySession_IdAndType(request.sessionId(), "FOCUS_LOST");
@@ -56,7 +53,6 @@ public class ViolationService {
             }
         }
 
-        // 3. Perform escalation action
         if (shouldEscalate) {
             session.setStatus("VIOLATED");
             examSessionRepository.save(session);

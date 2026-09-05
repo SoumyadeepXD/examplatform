@@ -67,13 +67,11 @@ public class Theme {
                     if (f != null) return f;
                 }
             }
-        } catch (Exception e) {
-            // Ignore
+        } catch (Exception ignored) {
         }
         return Font.font("Monospaced", weight, size);
     }
 
-    // Color definitions
     public static Color bgPrimary() {
         return isDark() ? Color.web("#0d1117") : Color.web("#ffffff");
     }
@@ -110,7 +108,6 @@ public class Theme {
         return isDark() ? Color.web("#f85149") : Color.web("#cf222e");
     }
 
-    // Hex String representations for CSS
     public static String bgPrimaryHex() {
         return isDark() ? "#0d1117" : "#ffffff";
     }

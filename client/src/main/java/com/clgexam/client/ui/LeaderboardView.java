@@ -36,7 +36,6 @@ public class LeaderboardView extends BorderPane {
 
         this.setStyle("-fx-background-color: " + Theme.bgPrimaryHex() + ";");
 
-        // Top Bar
         HBox topBar = new HBox(15);
         topBar.setPadding(new Insets(12, 20, 12, 20));
         topBar.setAlignment(Pos.CENTER_LEFT);
@@ -67,7 +66,6 @@ public class LeaderboardView extends BorderPane {
         topBar.getChildren().addAll(titleLabel, spacer, backButton);
         this.setTop(topBar);
 
-        // Center Content: TableView
         VBox centerPane = new VBox(15);
         centerPane.setPadding(new Insets(20));
         VBox.setVgrow(centerPane, Priority.ALWAYS);
@@ -82,7 +80,6 @@ public class LeaderboardView extends BorderPane {
         );
         VBox.setVgrow(tableView, Priority.ALWAYS);
 
-        // Columns
         TableColumn<LeaderboardRow, Integer> rankCol = new TableColumn<>("Rank");
         rankCol.setCellValueFactory(new PropertyValueFactory<>("rank"));
         rankCol.setPrefWidth(90);
@@ -110,7 +107,6 @@ public class LeaderboardView extends BorderPane {
         tableView.getColumns().addAll(List.of(rankCol, nameCol, scoreCol, solvedCol, timeCol));
         tableView.setItems(dataList);
 
-        // Highlighting logic: logged-in student row
         final Long loggedInStudentId = session.studentId();
         tableView.setRowFactory(tv -> new TableRow<>() {
             @Override
@@ -133,7 +129,6 @@ public class LeaderboardView extends BorderPane {
         centerPane.getChildren().addAll(tableView, statusLabel);
         this.setCenter(centerPane);
 
-        // Initialize Data & STOMP subscription
         loadLeaderboardData();
         setupWebSocket();
     }

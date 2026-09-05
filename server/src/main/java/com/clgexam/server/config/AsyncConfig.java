@@ -25,7 +25,6 @@ public class AsyncConfig {
         executor.setMaxPoolSize(maxConcurrentExecutions);
         executor.setQueueCapacity(queueCapacity);
         executor.setThreadNamePrefix("JudgeWorker-");
-        // Reject execution if queue is full
         executor.setRejectedExecutionHandler(new ThreadPoolExecutor.AbortPolicy());
         executor.initialize();
         return executor;
