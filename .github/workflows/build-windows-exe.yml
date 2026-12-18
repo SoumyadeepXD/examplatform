@@ -1,6 +1,8 @@
 name: Build Windows Installer (.exe)
 
 on:
+  push:
+    branches: [ main ]
   workflow_dispatch:
     inputs:
       server_url:
@@ -33,7 +35,7 @@ jobs:
         shell: pwsh
         run: |
           $env:PATH += ";C:\Program Files (x86)\WiX Toolset v3.11\bin;C:\Program Files (x86)\WiX Toolset v3.14\bin"
-          .\scripts\build-windows-installer.ps1 -ServerUrl "${{ github.event.inputs.server_url }}" -AppVersion "${{ github.event.inputs.app_version }}"
+          .\scripts\build-windows-installer.ps1 -ServerUrl "${{ github.event.inputs.server_url || 'http://192.168.1.10:8080' }}" -AppVersion "${{ github.event.inputs.app_version || '1.0.0' }}"
 
       - name: Upload AegisShield .exe Installer
         uses: actions/upload-artifact@v4
