@@ -36,7 +36,7 @@ public class SecurityConfig {
     @Order(1)
     public SecurityFilterChain adminSecurityFilterChain(HttpSecurity http) throws Exception {
         return http
-                .securityMatcher("/admin/**", "/api/admin/**")
+                .securityMatcher("/admin/**", "/api/admin/**", "/api/exam/*/leaderboard")
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/admin/login", "/admin/css/**", "/admin/js/**", "/admin/fonts/**").permitAll()
@@ -45,7 +45,7 @@ public class SecurityConfig {
                 .exceptionHandling(ex -> ex
                         .defaultAuthenticationEntryPointFor(
                                 new org.springframework.security.web.authentication.HttpStatusEntryPoint(org.springframework.http.HttpStatus.UNAUTHORIZED),
-                                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/api/admin/**")
+                                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/api/**")
                         )
                 )
                 .formLogin(form -> form

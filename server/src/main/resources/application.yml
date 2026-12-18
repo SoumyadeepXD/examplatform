@@ -6,7 +6,7 @@ spring:
   application:
     name: coding-exam-server
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:coding_exam}
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/${DB_NAME:coding_exam}
     username: ${DB_USER:exam}
     password: ${DB_PASSWORD:exam}
     hikari:

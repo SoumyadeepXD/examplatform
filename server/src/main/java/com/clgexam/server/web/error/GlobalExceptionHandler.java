@@ -50,6 +50,11 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.NOT_FOUND, ex.getMessage(), request, Map.of());
     }
 
+    @ExceptionHandler(ForbiddenException.class)
+    ResponseEntity<ApiErrorResponse> handleForbidden(ForbiddenException ex, HttpServletRequest request) {
+        return error(HttpStatus.FORBIDDEN, ex.getMessage(), request, Map.of());
+    }
+
     @ExceptionHandler({ConflictException.class, DataIntegrityViolationException.class})
     ResponseEntity<ApiErrorResponse> handleConflict(Exception ex, HttpServletRequest request) {
         return error(HttpStatus.CONFLICT, ex.getMessage(), request, Map.of());

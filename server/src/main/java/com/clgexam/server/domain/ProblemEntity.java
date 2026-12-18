@@ -1,7 +1,10 @@
 package com.clgexam.server.domain;
 
+import com.clgexam.common.model.QuestionType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -46,6 +49,25 @@ public class ProblemEntity {
     @Column(name = "memory_limit_mb", nullable = false)
     private int memoryLimitMb = 256;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "question_type", nullable = false, length = 20)
+    private QuestionType questionType = QuestionType.CODING;
+
+    @Column(name = "max_marks", nullable = false)
+    private int maxMarks = 100;
+
+    @Column(name = "options_json", columnDefinition = "TEXT")
+    private String optionsJson;
+
+    @Column(name = "correct_option", length = 50)
+    private String correctOption;
+
+    @Column(name = "word_limit")
+    private Integer wordLimit;
+
+    @Column(columnDefinition = "TEXT")
+    private String rubric;
+
     protected ProblemEntity() {
     }
 
@@ -60,6 +82,27 @@ public class ProblemEntity {
             int timeLimitMs,
             int memoryLimitMb
     ) {
+        this(exam, title, statement, constraints, starterCodeJava, starterCodeCpp, starterCodePython,
+                timeLimitMs, memoryLimitMb, QuestionType.CODING, 100, null, null, null, null);
+    }
+
+    public ProblemEntity(
+            ExamEntity exam,
+            String title,
+            String statement,
+            String constraints,
+            String starterCodeJava,
+            String starterCodeCpp,
+            String starterCodePython,
+            int timeLimitMs,
+            int memoryLimitMb,
+            QuestionType questionType,
+            int maxMarks,
+            String optionsJson,
+            String correctOption,
+            Integer wordLimit,
+            String rubric
+    ) {
         this.exam = exam;
         this.title = title;
         this.statement = statement;
@@ -69,6 +112,12 @@ public class ProblemEntity {
         this.starterCodePython = starterCodePython;
         this.timeLimitMs = timeLimitMs;
         this.memoryLimitMb = memoryLimitMb;
+        this.questionType = questionType != null ? questionType : QuestionType.CODING;
+        this.maxMarks = maxMarks > 0 ? maxMarks : 100;
+        this.optionsJson = optionsJson;
+        this.correctOption = correctOption;
+        this.wordLimit = wordLimit;
+        this.rubric = rubric;
     }
 
     public Long getId() {
@@ -109,5 +158,29 @@ public class ProblemEntity {
 
     public int getMemoryLimitMb() {
         return memoryLimitMb;
+    }
+
+    public QuestionType getQuestionType() {
+        return questionType;
+    }
+
+    public int getMaxMarks() {
+        return maxMarks;
+    }
+
+    public String getOptionsJson() {
+        return optionsJson;
+    }
+
+    public String getCorrectOption() {
+        return correctOption;
+    }
+
+    public Integer getWordLimit() {
+        return wordLimit;
+    }
+
+    public String getRubric() {
+        return rubric;
     }
 }

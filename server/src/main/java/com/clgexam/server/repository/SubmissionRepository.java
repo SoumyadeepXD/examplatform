@@ -9,4 +9,6 @@ public interface SubmissionRepository extends JpaRepository<SubmissionEntity, Lo
     );
 
     java.util.List<SubmissionEntity> findByExam_IdAndVerdictNot(Long examId, com.clgexam.common.model.Verdict verdict);
+
+    java.util.List<SubmissionEntity> findByExam_IdAndVerdictNotOrderBySubmittedAtDesc(Long examId, com.clgexam.common.model.Verdict verdict);
 }

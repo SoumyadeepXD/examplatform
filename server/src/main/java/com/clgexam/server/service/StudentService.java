@@ -15,6 +15,7 @@ import com.clgexam.server.repository.ExamSessionRepository;
 import com.clgexam.server.repository.ProblemRepository;
 import com.clgexam.server.repository.StudentRepository;
 import com.clgexam.server.web.error.BadRequestException;
+import com.clgexam.server.web.error.ForbiddenException;
 import com.clgexam.server.web.error.NotFoundException;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -65,6 +66,10 @@ public class StudentService {
             throw new BadRequestException("Student is not enrolled in this exam");
         }
 
+        if (LocalDateTime.now().isAfter(exam.getEndTime())) {
+            throw new ForbiddenException("Exam has already ended.");
+        }
+
         ExamSessionEntity session = examSessionRepository.findByStudent_IdAndExam_Id(student.getId(), exam.getId())
                 .orElseGet(() -> new ExamSessionEntity(student, exam, "ACTIVE"));
 
@@ -74,12 +79,7 @@ public class StudentService {
 
         String mockToken = UUID.randomUUID().toString();
 
-        return new QrLoginResponse(
-                mockToken,
-                student.getId(),
-                exam.getId(),
-                session.getId()
-        );
+        return buildLoginResponse(mockToken, student, exam, session);
     }
 
     @Transactional
@@ -139,6 +139,11 @@ public class StudentService {
             throw new BadRequestException("Not enrolled in this exam");
         }
 
+        if (LocalDateTime.now().isAfter(exam.getEndTime())) {
+            loginAuditService.log(raw, enrollmentNo, registrationNo, false, "Exam has already ended");
+            throw new ForbiddenException("Exam has already ended.");
+        }
+
         ExamSessionEntity session = examSessionRepository.findByStudent_IdAndExam_Id(student.getId(), exam.getId())
                 .orElseGet(() -> new ExamSessionEntity(student, exam, "ACTIVE"));
 
@@ -156,18 +161,36 @@ public class StudentService {
 
         String mockToken = UUID.randomUUID().toString();
 
+        return buildLoginResponse(mockToken, student, exam, session);
+    }
+
+    private QrLoginResponse buildLoginResponse(String token, StudentEntity student, ExamEntity exam, ExamSessionEntity session) {
+        LocalDateTime now = LocalDateTime.now();
+        long startsInSeconds = now.isBefore(exam.getStartTime())
+                ? Math.max(0, java.time.Duration.between(now, exam.getStartTime()).toSeconds())
+                : 0;
+        long remainingSeconds = now.isBefore(exam.getEndTime())
+                ? Math.max(0, java.time.Duration.between(now, exam.getEndTime()).toSeconds())
+                : 0;
         return new QrLoginResponse(
-                mockToken,
+                token,
                 student.getId(),
                 exam.getId(),
-                session.getId()
+                session.getId(),
+                exam.getTitle(),
+                exam.getStartTime().toString(),
+                exam.getEndTime().toString(),
+                startsInSeconds,
+                remainingSeconds
         );
     }
 
     @Transactional(readOnly = true)
     public List<ProblemResponse> getExamProblems(Long examId) {
-        if (!examRepository.existsById(examId)) {
-            throw new NotFoundException("Exam not found: " + examId);
+        ExamEntity exam = examRepository.findById(examId)
+                .orElseThrow(() -> new NotFoundException("Exam not found: " + examId));
+        if (LocalDateTime.now().isBefore(exam.getStartTime())) {
+            throw new ForbiddenException("Exam has not started yet. Questions are locked until start time.");
         }
         List<ProblemEntity> problems = problemRepository.findByExam_Id(examId);
         return problems.stream()
@@ -181,7 +204,12 @@ public class StudentService {
                         p.getStarterCodeCpp(),
                         p.getStarterCodePython(),
                         p.getTimeLimitMs(),
-                        p.getMemoryLimitMb()
+                        p.getMemoryLimitMb(),
+                        p.getQuestionType(),
+                        p.getMaxMarks(),
+                        p.getOptionsJson(),
+                        p.getWordLimit(),
+                        p.getRubric()
                 ))
                 .collect(Collectors.toList());
     }
@@ -191,15 +219,19 @@ public class StudentService {
         ExamEntity exam = examRepository.findById(examId)
                 .orElseThrow(() -> new NotFoundException("Exam not found: " + examId));
         LocalDateTime now = LocalDateTime.now();
+        boolean started = !now.isBefore(exam.getStartTime());
+        long startsInSeconds = started ? 0 : Math.max(0, java.time.Duration.between(now, exam.getStartTime()).toSeconds());
         long remainingSeconds = 0;
         if (now.isBefore(exam.getEndTime())) {
-            remainingSeconds = java.time.Duration.between(now, exam.getEndTime()).toSeconds();
+            remainingSeconds = Math.max(0, java.time.Duration.between(now, exam.getEndTime()).toSeconds());
         }
         return new TimeSyncResponse(
                 "TIME_SYNC",
                 now.toString(),
                 exam.getEndTime().toString(),
-                Math.max(0, remainingSeconds)
+                remainingSeconds,
+                startsInSeconds,
+                started
         );
     }
 

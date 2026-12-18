@@ -36,6 +36,8 @@ public class ExamScheduler {
         List<ExamEntity> exams = examRepository.findAll();
         LocalDateTime now = LocalDateTime.now();
         for (ExamEntity exam : exams) {
+            boolean started = !now.isBefore(exam.getStartTime());
+            long startsInSeconds = started ? 0 : Math.max(0, Duration.between(now, exam.getStartTime()).toSeconds());
             long remainingSeconds = 0;
             if (now.isBefore(exam.getEndTime())) {
                 remainingSeconds = Duration.between(now, exam.getEndTime()).toSeconds();
@@ -44,7 +46,9 @@ public class ExamScheduler {
                     "TIME_SYNC",
                     now.toString(),
                     exam.getEndTime().toString(),
-                    Math.max(0, remainingSeconds)
+                    Math.max(0, remainingSeconds),
+                    startsInSeconds,
+                    started
             );
             messagingTemplate.convertAndSend("/topic/exam/" + exam.getId() + "/time", response);
         }

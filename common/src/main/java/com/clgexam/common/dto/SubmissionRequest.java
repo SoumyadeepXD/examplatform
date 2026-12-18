@@ -8,7 +8,7 @@ public record SubmissionRequest(
         @NotNull Long problemId,
         @NotNull Long examId,
         @NotBlank String language,
-        @NotBlank String code,
+        @NotNull String code,
         boolean autosubmit
 ) {
 }

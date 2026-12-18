@@ -56,6 +56,17 @@ public class WebcamService {
         this.rawFrameCallback = rawFrameCallback;
     }
 
+    public synchronized boolean isCameraReady() {
+        try {
+            if (webcam != null && webcam.isOpen()) {
+                return true;
+            }
+            return Webcam.getDefault() != null;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     public synchronized boolean isRunning() {
         return active && webcam != null && webcam.isOpen();
     }

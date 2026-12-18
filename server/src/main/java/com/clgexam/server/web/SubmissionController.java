@@ -1,5 +1,7 @@
 package com.clgexam.server.web;
 
+import com.clgexam.common.dto.BatchSubmissionRequest;
+import com.clgexam.common.dto.BatchSubmissionResponse;
 import com.clgexam.common.dto.SubmissionRequest;
 import com.clgexam.common.dto.SubmissionResponse;
 import com.clgexam.server.service.SubmissionService;
@@ -31,6 +33,11 @@ public class SubmissionController {
             throw new TooManyRequestsException("Submission rate limit exceeded. Please wait before retrying.");
         }
         return ResponseEntity.accepted().body(submissionService.submit(request));
+    }
+
+    @PostMapping("/api/submissions/batch")
+    public ResponseEntity<BatchSubmissionResponse> submitBatch(@Valid @RequestBody BatchSubmissionRequest request) {
+        return ResponseEntity.accepted().body(submissionService.submitBatch(request));
     }
 
     @PostMapping("/api/submissions/autosave")

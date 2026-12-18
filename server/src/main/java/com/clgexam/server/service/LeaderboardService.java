@@ -88,7 +88,7 @@ public class LeaderboardService {
 
             for (SubmissionEntity sub : bests.values()) {
                 totalScore += sub.getScore();
-                if (sub.getVerdict() == Verdict.AC) {
+                if (sub.getVerdict() == Verdict.AC || (sub.getVerdict() == Verdict.GRADED && sub.getScore() > 0)) {
                     problemsSolved++;
                 }
                 if (lastSubmissionAt == null || sub.getSubmittedAt().isAfter(lastSubmissionAt)) {

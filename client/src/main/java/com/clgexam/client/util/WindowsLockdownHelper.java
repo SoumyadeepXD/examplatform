@@ -53,6 +53,11 @@ public class WindowsLockdownHelper {
                     if (vkCode == 0x1B && (ctrlState & 0x8000) != 0) {
                         return new LRESULT(1);
                     }
+
+                    // Block F11 fullscreen toggle and Alt+Space system menu (Minimize/Maximize/Close)
+                    if (vkCode == 0x7A || (vkCode == 0x20 && altDown)) {
+                        return new LRESULT(1);
+                    }
                 }
                 Pointer ptr = info.getPointer();
                 long peer = Pointer.nativeValue(ptr);

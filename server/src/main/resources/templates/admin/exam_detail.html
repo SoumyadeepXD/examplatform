@@ -79,10 +79,11 @@
 
     <div class="container">
         <div class="tabs">
-            <button class="tab-btn active" onclick="openTab('problemsTab')">Problems</button>
+            <button class="tab-btn active" onclick="openTab('problemsTab')">Questions</button>
             <button class="tab-btn" onclick="openTab('studentsTab')">Enrolled Students</button>
             <button class="tab-btn" onclick="openTab('sessionsTab')">Live Sessions</button>
             <button class="tab-btn" onclick="openTab('violationsTab')">Violations Log</button>
+            <button class="tab-btn" onclick="openTab('gradingTab')">Grading &amp; Submissions</button>
             <button class="tab-btn" onclick="openTab('leaderboardTab')">Live Leaderboard</button>
         </div>
 
@@ -90,19 +91,39 @@
             <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 30px;">
                 <div>
                     <div class="card">
-                        <h2>Exam Problems</h2>
+                        <h2>Exam Questions</h2>
                         <div th:each="problem : ${problems}">
                             <div class="problem-header" th:onclick="'toggleProblem(' + ${problem.id} + ')'">
-                                <span style="font-weight: 600; color: var(--accent-color);" th:text="${problem.title}">Problem Title</span>
-                                <span style="font-size: 13px; color: var(--text-secondary);" th:text="${'Limits: ' + problem.timeLimitMs + 'ms / ' + problem.memoryLimitMb + 'MB'}">2000ms / 256MB</span>
+                                <span>
+                                    <span style="font-size: 11px; padding: 2px 6px; border: 1px solid var(--border-color); border-radius: 4px; margin-right: 8px; color: var(--text-secondary);" th:text="${problem.questionType}">CODING</span>
+                                    <span style="font-weight: 600; color: var(--accent-color);" th:text="${problem.title}">Problem Title</span>
+                                </span>
+                                <span style="font-size: 13px; color: var(--text-secondary);" th:text="${'Max Marks: ' + problem.maxMarks + (problem.questionType.name() == 'CODING' ? ' | ' + problem.timeLimitMs + 'ms / ' + problem.memoryLimitMb + 'MB' : '')}">Max Marks: 100</span>
                             </div>
                             <div th:id="'problem-body-' + ${problem.id}" class="problem-body">
-                                <h4 style="margin-top: 0; color: var(--text-secondary);">Statement</h4>
+                                <h4 style="margin-top: 0; color: var(--text-secondary);">Prompt / Statement</h4>
                                 <pre style="white-space: pre-wrap; font-family: inherit;" th:text="${problem.statement}"></pre>
                                 
-                                <h4 style="color: var(--text-secondary);">Constraints</h4>
-                                <pre style="white-space: pre-wrap; font-family: inherit;" th:text="${problem.constraints}"></pre>
+                                <div th:if="${problem.constraints != null and !problem.constraints.isEmpty()}">
+                                    <h4 style="color: var(--text-secondary);">Constraints / Notes</h4>
+                                    <pre style="white-space: pre-wrap; font-family: inherit;" th:text="${problem.constraints}"></pre>
+                                </div>
 
+                                <div th:if="${problem.questionType.name() == 'MCQ'}">
+                                    <h4 style="color: var(--text-secondary);">MCQ Options &amp; Answer Key</h4>
+                                    <pre style="white-space: pre-wrap; font-family: inherit;" th:text="${problem.optionsJson}"></pre>
+                                    <p style="font-size: 12px; color: var(--success);">Correct Option Index (0-based): <strong th:text="${problem.correctOption}">0</strong></p>
+                                </div>
+
+                                <div th:if="${problem.questionType.name() == 'WRITTEN'}">
+                                    <p th:if="${problem.wordLimit != null}" style="font-size: 12px; color: var(--text-secondary);">Word Limit: <strong th:text="${problem.wordLimit}">500</strong></p>
+                                    <div th:if="${problem.rubric != null and !problem.rubric.isEmpty()}">
+                                        <h4 style="color: var(--text-secondary);">Grading Rubric</h4>
+                                        <pre style="white-space: pre-wrap; font-family: inherit;" th:text="${problem.rubric}"></pre>
+                                    </div>
+                                </div>
+
+                                <div th:if="${problem.questionType.name() == 'CODING'}">
                                 <h4 style="color: var(--text-secondary);">Test Cases</h4>
                                 <table>
                                     <thead>
@@ -145,6 +166,7 @@
                                         <button type="submit" class="btn" style="align-self: flex-start; padding: 7px 15px; font-size: 13px;">Add Test Case</button>
                                     </form>
                                 </div>
+                                </div>
                             </div>
                         </div>
                         <div th:if="${#lists.isEmpty(problems)}" style="text-align: center; padding: 30px; color: var(--text-secondary);">
@@ -155,43 +177,79 @@
 
                 <div>
                     <div class="card">
-                        <h2>Add New Problem</h2>
+                        <h2>Add New Question</h2>
                         <form th:action="@{/admin/exams/{examId}/problems(examId=${exam.id})}" method="POST">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="questionType">Question Type</label>
+                                    <select id="questionType" name="questionType" onchange="updateQuestionForm()" style="padding: 8px; background: var(--bg-primary); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 4px; font-family: inherit;">
+                                        <option value="CODING">Coding (Docker Judge)</option>
+                                        <option value="WRITTEN">Written / Subjective (Keyboard)</option>
+                                        <option value="MCQ">MCQ (Auto-graded)</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="maxMarks">Max Marks</label>
+                                    <input type="number" id="maxMarks" name="maxMarks" value="100" min="1" required>
+                                </div>
+                            </div>
                             <div class="form-group">
                                 <label for="probTitle">Title</label>
                                 <input type="text" id="probTitle" name="title" required>
                             </div>
                             <div class="form-group">
-                                <label for="statement">Problem Statement</label>
+                                <label for="statement">Question / Problem Statement</label>
                                 <textarea id="statement" name="statement" rows="4" required></textarea>
                             </div>
                             <div class="form-group">
-                                <label for="constraints">Constraints</label>
+                                <label for="constraints">Instructions / Constraints (Optional)</label>
                                 <textarea id="constraints" name="constraints" rows="2"></textarea>
                             </div>
-                            <div class="form-group">
-                                <label for="starterCodeJava">Java Starter Code</label>
-                                <textarea id="starterCodeJava" name="starterCodeJava" rows="3" placeholder="public class Solution { ... }"></textarea>
-                            </div>
-                            <div class="form-group">
-                                <label for="starterCodeCpp">C++ Starter Code</label>
-                                <textarea id="starterCodeCpp" name="starterCodeCpp" rows="3"></textarea>
-                            </div>
-                            <div class="form-group">
-                                <label for="starterCodePython">Python Starter Code</label>
-                                <textarea id="starterCodePython" name="starterCodePython" rows="3"></textarea>
-                            </div>
-                            <div class="form-row">
+                            <div id="mcqFields" style="display: none;">
                                 <div class="form-group">
-                                    <label for="timeLimitMs">Time Limit (ms)</label>
-                                    <input type="number" id="timeLimitMs" name="timeLimitMs" value="2000">
+                                    <label for="optionsText">Options (One per line)</label>
+                                    <textarea id="optionsText" name="optionsText" rows="4" placeholder="Option A&#10;Option B&#10;Option C&#10;Option D"></textarea>
                                 </div>
                                 <div class="form-group">
-                                    <label for="memoryLimitMb">Memory Limit (MB)</label>
-                                    <input type="number" id="memoryLimitMb" name="memoryLimitMb" value="256">
+                                    <label for="correctOption">Correct Option Index (0 for 1st line, 1 for 2nd, ...)</label>
+                                    <input type="text" id="correctOption" name="correctOption" placeholder="0">
                                 </div>
                             </div>
-                            <button type="submit" class="btn">Create Problem</button>
+                            <div id="writtenFields" style="display: none;">
+                                <div class="form-group">
+                                    <label for="wordLimit">Suggested Word Limit (Optional)</label>
+                                    <input type="number" id="wordLimit" name="wordLimit" placeholder="500">
+                                </div>
+                                <div class="form-group">
+                                    <label for="rubric">Grading Rubric / Answer Key (Teacher-only)</label>
+                                    <textarea id="rubric" name="rubric" rows="3" placeholder="Key points expected in the student's answer..."></textarea>
+                                </div>
+                            </div>
+                            <div id="codingFields">
+                                <div class="form-group">
+                                    <label for="starterCodeJava">Java Starter Code</label>
+                                    <textarea id="starterCodeJava" name="starterCodeJava" rows="3" placeholder="public class Solution { ... }"></textarea>
+                                </div>
+                                <div class="form-group">
+                                    <label for="starterCodeCpp">C++ Starter Code</label>
+                                    <textarea id="starterCodeCpp" name="starterCodeCpp" rows="3"></textarea>
+                                </div>
+                                <div class="form-group">
+                                    <label for="starterCodePython">Python Starter Code</label>
+                                    <textarea id="starterCodePython" name="starterCodePython" rows="3"></textarea>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="timeLimitMs">Time Limit (ms)</label>
+                                        <input type="number" id="timeLimitMs" name="timeLimitMs" value="2000">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="memoryLimitMb">Memory Limit (MB)</label>
+                                        <input type="number" id="memoryLimitMb" name="memoryLimitMb" value="256">
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn">Create Question</button>
                         </form>
                     </div>
                 </div>
@@ -338,9 +396,62 @@
             </div>
         </div>
 
+        <div id="gradingTab" class="tab-content">
+            <div class="card">
+                <h2>Submissions &amp; Written Answer Grading</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Student</th>
+                            <th>Question</th>
+                            <th>Answer / Code</th>
+                            <th>Status / Verdict</th>
+                            <th>Score</th>
+                            <th>Grade / Feedback</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="sub : ${submissions}">
+                            <td th:text="${sub.id}">1</td>
+                            <td>
+                                <div style="font-weight: 600;" th:text="${sub.student.name}">Student</div>
+                                <div style="font-size: 11px; color: var(--text-secondary);" th:text="${sub.student.enrollmentNo}">12024...</div>
+                            </td>
+                            <td>
+                                <div th:text="${sub.problem.title}">Title</div>
+                                <span style="font-size: 11px; color: var(--text-secondary);" th:text="${sub.problem.questionType + ' (Max ' + sub.problem.maxMarks + ')'}">WRITTEN</span>
+                            </td>
+                            <td style="max-width: 340px;">
+                                <pre style="margin: 0; white-space: pre-wrap; max-height: 140px; overflow-y: auto; font-size: 12px; background: var(--bg-primary); padding: 8px; border: 1px solid var(--border-color); border-radius: 4px;" th:text="${sub.code}"></pre>
+                            </td>
+                            <td>
+                                <div th:text="${sub.verdict}">SUBMITTED</div>
+                                <div style="font-size: 11px; color: var(--text-secondary);" th:text="${sub.gradingStatus}">PENDING_REVIEW</div>
+                            </td>
+                            <td style="font-weight: 700;" th:text="${sub.score + ' / ' + sub.problem.maxMarks}">0 / 10</td>
+                            <td>
+                                <form th:action="@{/admin/exams/{examId}/submissions/{subId}/grade(examId=${exam.id},subId=${sub.id})}" method="POST" style="display: flex; flex-direction: column; gap: 6px; min-width: 180px;">
+                                    <input type="number" name="marks" min="0" th:max="${sub.problem.maxMarks}" th:value="${sub.score}" required style="padding: 4px 6px; font-size: 12px;">
+                                    <input type="text" name="teacherFeedback" th:value="${sub.teacherFeedback}" placeholder="Feedback (optional)" style="padding: 4px 6px; font-size: 12px;">
+                                    <button type="submit" class="btn" style="padding: 4px 8px; font-size: 11px;">Save Grade</button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(submissions)}">
+                            <td colspan="7" style="text-align: center; color: var(--text-secondary); padding: 30px;">No submissions recorded yet.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
         <div id="leaderboardTab" class="tab-content">
             <div class="card">
-                <h2>Exam Standings</h2>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <h2 style="margin: 0;">Exam Standings (Admin Only)</h2>
+                    <a th:href="@{/admin/exams/{examId}/results/export(examId=${exam.id})}" class="btn" style="text-decoration: none; font-size: 12px; padding: 6px 12px;">Export CSV Marksheet</a>
+                </div>
                 <table>
                     <thead>
                         <tr>
@@ -386,6 +497,17 @@
             
             document.getElementById(tabId).classList.add("active");
             event.currentTarget.classList.add("active");
+        }
+
+        function updateQuestionForm() {
+            const type = document.getElementById("questionType").value;
+            const marksInput = document.getElementById("maxMarks");
+            document.getElementById("codingFields").style.display = type === "CODING" ? "block" : "none";
+            document.getElementById("mcqFields").style.display = type === "MCQ" ? "block" : "none";
+            document.getElementById("writtenFields").style.display = type === "WRITTEN" ? "block" : "none";
+            if (type === "CODING") marksInput.value = "100";
+            else if (type === "WRITTEN") marksInput.value = "10";
+            else if (type === "MCQ") marksInput.value = "1";
         }
 
         function toggleProblem(problemId) {

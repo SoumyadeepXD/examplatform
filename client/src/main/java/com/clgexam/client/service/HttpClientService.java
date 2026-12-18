@@ -5,6 +5,8 @@ import com.clgexam.common.dto.QrLoginResponse;
 import com.clgexam.common.dto.StudentLoginRequest;
 import com.clgexam.common.dto.SubmissionRequest;
 import com.clgexam.common.dto.SubmissionResponse;
+import com.clgexam.common.dto.BatchSubmissionRequest;
+import com.clgexam.common.dto.BatchSubmissionResponse;
 import com.clgexam.common.dto.LeaderboardRow;
 import com.clgexam.common.dto.ViolationRequest;
 import com.clgexam.common.dto.TimeSyncResponse;
@@ -20,9 +22,58 @@ import java.util.List;
 
 public class HttpClientService {
 
-    private static final String BASE_URL = "http://localhost:8080";
+    private static final String BASE_URL = resolveBaseUrl();
     private final HttpClient client;
     private final ObjectMapper mapper;
+
+    private static String resolveBaseUrl() {
+        String sysProp = System.getProperty("aegis.server.url");
+        if (sysProp != null && !sysProp.isBlank()) {
+            return sysProp.trim().replaceAll("/+$", "");
+        }
+        for (java.nio.file.Path candidate : List.of(
+                java.nio.file.Path.of("aegis-client.properties"),
+                java.nio.file.Path.of(System.getProperty("user.home"), ".aegis_shield", "aegis-client.properties")
+        )) {
+            if (java.nio.file.Files.exists(candidate)) {
+                try (var in = java.nio.file.Files.newInputStream(candidate)) {
+                    var props = new java.util.Properties();
+                    props.load(in);
+                    String url = props.getProperty("server.url");
+                    if (url != null && !url.isBlank()) {
+                        return url.trim().replaceAll("/+$", "");
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        try (var in = HttpClientService.class.getResourceAsStream("/client.properties")) {
+            if (in != null) {
+                var props = new java.util.Properties();
+                props.load(in);
+                String url = props.getProperty("server.url");
+                if (url != null && !url.isBlank()) {
+                    return url.trim().replaceAll("/+$", "");
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return "http://localhost:8080";
+    }
+
+    public static String getBaseUrl() {
+        return BASE_URL;
+    }
+
+    public static String getWsBaseUrl() {
+        if (BASE_URL.startsWith("https://")) {
+            return "wss://" + BASE_URL.substring("https://".length());
+        }
+        if (BASE_URL.startsWith("http://")) {
+            return "ws://" + BASE_URL.substring("http://".length());
+        }
+        return BASE_URL;
+    }
 
     public HttpClientService() {
         this.client = HttpClient.newBuilder()
@@ -91,7 +142,11 @@ public class HttpClientService {
     }
 
     public SubmissionResponse submit(Long studentId, Long problemId, Long examId, String code, boolean autosubmit) throws Exception {
-        SubmissionRequest request = new SubmissionRequest(studentId, problemId, examId, "java", code, autosubmit);
+        return submit(studentId, problemId, examId, "java", code, autosubmit);
+    }
+
+    public SubmissionResponse submit(Long studentId, Long problemId, Long examId, String language, String code, boolean autosubmit) throws Exception {
+        SubmissionRequest request = new SubmissionRequest(studentId, problemId, examId, language, code, autosubmit);
         String json = mapper.writeValueAsString(request);
 
         HttpRequest httpRequest = HttpRequest.newBuilder()
@@ -111,8 +166,56 @@ public class HttpClientService {
         return mapper.readValue(response.body(), SubmissionResponse.class);
     }
 
+    public BatchSubmissionResponse submitBatch(BatchSubmissionRequest request) throws Exception {
+        String json = mapper.writeValueAsString(request);
+        HttpRequest httpRequest = HttpRequest.newBuilder()
+                .uri(URI.create(BASE_URL + "/api/submissions/batch"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json))
+                .timeout(Duration.ofSeconds(30))
+                .build();
+
+        HttpResponse<String> response = client.send(httpRequest, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() != 200 && response.statusCode() != 202) {
+            String errorMsg = getErrorMessage(response.body());
+            throw new RuntimeException(errorMsg != null ? errorMsg : "Batch submission failed");
+        }
+        return mapper.readValue(response.body(), BatchSubmissionResponse.class);
+    }
+
+    public boolean checkServerStatus() {
+        try {
+            HttpRequest httpRequest = HttpRequest.newBuilder()
+                    .uri(URI.create(BASE_URL + "/api/status"))
+                    .GET()
+                    .timeout(Duration.ofSeconds(3))
+                    .build();
+            HttpResponse<String> response = client.send(httpRequest, HttpResponse.BodyHandlers.ofString());
+            return response.statusCode() == 200;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public TimeSyncResponse fetchTimeRemaining(Long examId) throws Exception {
+        HttpRequest httpRequest = HttpRequest.newBuilder()
+                .uri(URI.create(BASE_URL + "/api/exam/" + examId + "/time-remaining"))
+                .GET()
+                .timeout(Duration.ofSeconds(5))
+                .build();
+        HttpResponse<String> response = client.send(httpRequest, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() != 200) {
+            throw new RuntimeException("Failed to fetch time remaining");
+        }
+        return mapper.readValue(response.body(), TimeSyncResponse.class);
+    }
+
     public void autosave(Long studentId, Long examId, Long problemId, String code) throws Exception {
-        SubmissionRequest request = new SubmissionRequest(studentId, problemId, examId, "java", code, false);
+        autosave(studentId, examId, problemId, "java", code);
+    }
+
+    public void autosave(Long studentId, Long examId, Long problemId, String language, String code) throws Exception {
+        SubmissionRequest request = new SubmissionRequest(studentId, problemId, examId, language, code, false);
         String json = mapper.writeValueAsString(request);
 
         HttpRequest httpRequest = HttpRequest.newBuilder()

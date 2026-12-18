@@ -6,6 +6,7 @@ import com.clgexam.common.dto.admin.CreateExamRequest;
 import com.clgexam.common.dto.admin.CreateProblemRequest;
 import com.clgexam.common.dto.admin.EnrollStudentsRequest;
 import com.clgexam.common.dto.admin.ExamResponse;
+import com.clgexam.common.dto.admin.GradeSubmissionRequest;
 import com.clgexam.common.dto.admin.ProblemResponse;
 import com.clgexam.common.dto.admin.StudentImportResponse;
 import com.clgexam.common.dto.admin.TestCaseResponse;
@@ -85,5 +86,14 @@ public class AdminController {
         );
         return ResponseEntity.created(URI.create("/api/admin/problems/" + problemId + "/test-cases/" + response.id()))
                 .body(response);
+    }
+
+    @PostMapping("/submissions/{submissionId}/grade")
+    public ResponseEntity<Void> gradeSubmission(
+            @PathVariable Long submissionId,
+            @Valid @RequestBody GradeSubmissionRequest request
+    ) {
+        adminService.gradeSubmission(submissionId, request.marks(), request.teacherFeedback());
+        return ResponseEntity.ok().build();
     }
 }

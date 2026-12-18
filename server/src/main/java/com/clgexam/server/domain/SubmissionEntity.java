@@ -1,5 +1,6 @@
 package com.clgexam.server.domain;
 
+import com.clgexam.common.model.GradingStatus;
 import com.clgexam.common.model.Verdict;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -52,6 +53,16 @@ public class SubmissionEntity {
 
     @Column(name = "is_autosubmit", nullable = false)
     private boolean autosubmit;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "grading_status", nullable = false, length = 20)
+    private GradingStatus gradingStatus = GradingStatus.AUTO_GRADED;
+
+    @Column(name = "teacher_feedback", columnDefinition = "TEXT")
+    private String teacherFeedback;
+
+    @Column(name = "graded_at")
+    private LocalDateTime gradedAt;
 
     protected SubmissionEntity() {
     }
@@ -134,5 +145,29 @@ public class SubmissionEntity {
 
     public void setAutosubmit(boolean autosubmit) {
         this.autosubmit = autosubmit;
+    }
+
+    public GradingStatus getGradingStatus() {
+        return gradingStatus;
+    }
+
+    public void setGradingStatus(GradingStatus gradingStatus) {
+        this.gradingStatus = gradingStatus;
+    }
+
+    public String getTeacherFeedback() {
+        return teacherFeedback;
+    }
+
+    public void setTeacherFeedback(String teacherFeedback) {
+        this.teacherFeedback = teacherFeedback;
+    }
+
+    public LocalDateTime getGradedAt() {
+        return gradedAt;
+    }
+
+    public void setGradedAt(LocalDateTime gradedAt) {
+        this.gradedAt = gradedAt;
     }
 }

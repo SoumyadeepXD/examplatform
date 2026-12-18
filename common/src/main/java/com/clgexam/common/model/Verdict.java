@@ -8,5 +8,7 @@ public enum Verdict {
     MLE,
     RE,
     PENDING,
-    DRAFT
+    DRAFT,
+    SUBMITTED,
+    GRADED
 }

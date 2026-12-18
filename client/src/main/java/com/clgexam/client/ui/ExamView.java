@@ -2,12 +2,17 @@ package com.clgexam.client.ui;
 
 import com.clgexam.client.service.HttpClientService;
 import com.clgexam.client.service.StompClient;
+import com.clgexam.common.dto.BatchSubmissionRequest;
+import com.clgexam.common.dto.BatchSubmissionResponse;
 import com.clgexam.common.dto.QrLoginResponse;
 import com.clgexam.common.dto.SubmissionResponse;
 import com.clgexam.common.dto.TimeSyncResponse;
 import com.clgexam.common.dto.admin.ProblemResponse;
+import com.clgexam.common.model.QuestionType;
 import com.clgexam.common.model.Verdict;
+import com.clgexam.client.util.SystemCheckUtil;
 import com.clgexam.client.util.WindowsLockdownHelper;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -47,10 +52,21 @@ public class ExamView extends StackPane {
     private final ListView<ProblemResponse> problemListView;
     private final WebView descriptionWebView;
     private final WebView editorWebView;
+    private final Label editorTitle;
+    private final StackPane workspaceStack;
+    private final VBox writtenContainer;
+    private final TextArea writtenAnswerArea;
+    private final Label wordCountLabel;
+    private final VBox mcqContainer;
+    private final VBox mcqOptionsBox;
+    private final ToggleGroup mcqToggleGroup;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
+    private final Button saveLocalButton;
     private final Button submitButton;
     private final Label statusLabel;
     private final VBox verdictContainer;
+    private Label blockLabel;
 
     private final Map<Long, String> problemDrafts = new HashMap<>();
     private ProblemResponse currentProblem = null;
@@ -127,22 +143,10 @@ public class ExamView extends StackPane {
         timerLabel.setFont(Theme.font(13, FontWeight.BOLD));
         timerLabel.setTextFill(Theme.accent());
 
-        Button leaderboardBtn = new Button("Leaderboard");
-        leaderboardBtn.setFont(Theme.font(12, FontWeight.BOLD));
-        leaderboardBtn.setStyle(
-                "-fx-background-color: " + Theme.accentHex() + "; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;");
-        leaderboardBtn.setOnAction(e -> openLeaderboard());
-
         topBar.getChildren().addAll(
                 examTitleLabel,
                 spacer,
                 timerLabel,
-                new Region() {
-                    {
-                        setPrefWidth(20);
-                    }
-                },
-                leaderboardBtn,
                 new Region() {
                     {
                         setPrefWidth(20);
@@ -176,7 +180,8 @@ public class ExamView extends StackPane {
                     setText(null);
                     setGraphic(null);
                 } else {
-                    setText(problem.title());
+                    String tag = problem.questionType() != null ? "[" + problem.questionType().name() + "] " : "[CODING] ";
+                    setText(tag + problem.title() + " (" + problem.maxMarks() + "m)");
                     setTextFill(Theme.textPrimary());
                     setFont(Theme.font(12, FontWeight.BOLD));
                     setStyle("-fx-background-color: " + Theme.bgSecondaryHex() + "; -fx-padding: 8 12;");
@@ -205,13 +210,12 @@ public class ExamView extends StackPane {
         rightPane.setSpacing(10);
         VBox.setVgrow(rightPane, Priority.ALWAYS);
 
-        Label editorTitle = new Label("CODE EDITOR (JAVA)");
+        editorTitle = new Label("CODE EDITOR (JAVA)");
         editorTitle.setFont(Theme.font(11, FontWeight.BOLD));
         editorTitle.setTextFill(Theme.textSecondary());
 
         editorWebView = new WebView();
         editorWebView.setMinHeight(300);
-        VBox.setVgrow(editorWebView, Priority.ALWAYS);
 
         editorWebView.getEngine().getLoadWorker().stateProperty().addListener((obs, oldState, newState) -> {
             if (newState == javafx.concurrent.Worker.State.SUCCEEDED) {
@@ -220,7 +224,7 @@ public class ExamView extends StackPane {
                     editorWebView.getEngine().executeScript("setTheme('" + (Theme.isDark() ? "dark" : "light") + "')");
                 } catch (Exception ignored) {
                 }
-                if (currentProblem != null) {
+                if (currentProblem != null && getQuestionType(currentProblem) == QuestionType.CODING) {
                     loadCodeToEditor(getCodeForProblem(currentProblem));
                 }
             }
@@ -231,34 +235,76 @@ public class ExamView extends StackPane {
             editorWebView.getEngine().load(editorUrl.toExternalForm());
         }
 
+        // Written Answer Workspace
+        writtenContainer = new VBox(8);
+        writtenContainer.setPadding(new Insets(10));
+        writtenContainer.setStyle("-fx-background-color: " + Theme.bgSecondaryHex() + "; -fx-border-color: " + Theme.borderColorHex() + "; -fx-border-radius: 4; -fx-background-radius: 4;");
+        writtenAnswerArea = new TextArea();
+        writtenAnswerArea.setWrapText(true);
+        writtenAnswerArea.setPromptText("Type your written answer here...");
+        writtenAnswerArea.setStyle(String.format(
+                "-fx-control-inner-background: %s; -fx-text-fill: %s; -fx-font-family: 'JetBrains Mono', monospace; -fx-font-size: 13px; -fx-background-color: %s;",
+                Theme.bgPrimaryHex(), Theme.textPrimaryHex(), Theme.bgPrimaryHex()));
+        VBox.setVgrow(writtenAnswerArea, Priority.ALWAYS);
+        wordCountLabel = new Label("Words: 0");
+        wordCountLabel.setFont(Theme.font(11, FontWeight.NORMAL));
+        wordCountLabel.setTextFill(Theme.textSecondary());
+        writtenAnswerArea.textProperty().addListener((obs, oldText, newText) -> updateWordCountLabel(newText));
+        writtenContainer.getChildren().addAll(writtenAnswerArea, wordCountLabel);
+        writtenContainer.setVisible(false);
+        writtenContainer.setManaged(false);
+
+        // MCQ Workspace
+        mcqContainer = new VBox(12);
+        mcqContainer.setPadding(new Insets(16));
+        mcqContainer.setStyle("-fx-background-color: " + Theme.bgSecondaryHex() + "; -fx-border-color: " + Theme.borderColorHex() + "; -fx-border-radius: 4; -fx-background-radius: 4;");
+        Label mcqHint = new Label("Select one option:");
+        mcqHint.setFont(Theme.font(12, FontWeight.BOLD));
+        mcqHint.setTextFill(Theme.textSecondary());
+        mcqOptionsBox = new VBox(10);
+        mcqToggleGroup = new ToggleGroup();
+        mcqContainer.getChildren().addAll(mcqHint, mcqOptionsBox);
+        mcqContainer.setVisible(false);
+        mcqContainer.setManaged(false);
+
+        workspaceStack = new StackPane(editorWebView, writtenContainer, mcqContainer);
+        VBox.setVgrow(workspaceStack, Priority.ALWAYS);
+
         VBox submissionPanel = new VBox(10);
         submissionPanel.setPadding(new Insets(12));
         submissionPanel.setStyle(
                 "-fx-background-color: " + Theme.bgSecondaryHex() + "; -fx-border-color: " + Theme.borderColorHex() + "; -fx-border-radius: 4; -fx-background-radius: 4;");
 
-        HBox controlBox = new HBox(15);
+        HBox controlBox = new HBox(12);
         controlBox.setAlignment(Pos.CENTER_LEFT);
 
-        submitButton = new Button("Submit Code");
+        saveLocalButton = new Button("Save Answer");
+        saveLocalButton.setFont(Theme.font(12, FontWeight.BOLD));
+        saveLocalButton.setMinHeight(36);
+        saveLocalButton.setStyle(
+                "-fx-background-color: transparent; -fx-text-fill: " + Theme.textPrimaryHex() + "; -fx-border-color: " + Theme.borderColorHex() + "; -fx-border-radius: 4; -fx-background-radius: 4; -fx-cursor: hand;");
+        saveLocalButton.setOnAction(e -> handleSaveLocal());
+
+        submitButton = new Button("Submit Entire Exam");
         submitButton.setFont(Theme.font(13, FontWeight.BOLD));
-        submitButton.setMinWidth(130);
+        submitButton.setMinWidth(160);
         submitButton.setMinHeight(36);
         submitButton.setStyle(
                 "-fx-background-color: " + Theme.accentHex() + "; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;");
         submitButton.setOnAction(e -> handleSubmit());
 
-        statusLabel = new Label("Select a problem to begin.");
+        statusLabel = new Label("Select a question to begin. Answers are saved locally until final submission.");
         statusLabel.setFont(Theme.font(12, FontWeight.NORMAL));
         statusLabel.setTextFill(Theme.textSecondary());
 
-        controlBox.getChildren().addAll(submitButton, statusLabel);
+        controlBox.getChildren().addAll(saveLocalButton, submitButton, statusLabel);
 
         verdictContainer = new VBox(5);
         verdictContainer.setVisible(false);
         verdictContainer.setManaged(false);
 
         submissionPanel.getChildren().addAll(controlBox, verdictContainer);
-        rightPane.getChildren().addAll(editorTitle, editorWebView, submissionPanel);
+        rightPane.getChildren().addAll(editorTitle, workspaceStack, submissionPanel);
 
         SplitPane splitPane = new SplitPane();
         splitPane.setOrientation(Orientation.HORIZONTAL);
@@ -271,9 +317,9 @@ public class ExamView extends StackPane {
         blockOverlay = new VBox(20);
         blockOverlay.setStyle("-fx-background-color: rgba(18, 18, 18, 0.95);");
         blockOverlay.setAlignment(Pos.CENTER);
-        Label blockLabel = new Label("Please disconnect additional monitors before continuing.");
-        blockLabel.setFont(Font.font("System", FontWeight.BOLD, 22));
-        blockLabel.setTextFill(Color.web("#cf6679"));
+        blockLabel = new Label("Please disconnect additional monitors or external storage before continuing.");
+        blockLabel.setFont(Theme.font(18, FontWeight.BOLD));
+        blockLabel.setTextFill(Theme.danger());
         blockOverlay.getChildren().add(blockLabel);
         blockOverlay.setVisible(false);
         blockOverlay.setManaged(false);
@@ -303,6 +349,9 @@ public class ExamView extends StackPane {
 
                     stage.setAlwaysOnTop(true);
                     stage.setResizable(false);
+                    stage.setFullScreenExitHint("");
+                    stage.setFullScreenExitKeyCombination(KeyCombination.NO_MATCH);
+                    stage.setFullScreen(true);
 
                     stage.setOnCloseRequest(event -> {
                         event.consume();
@@ -328,6 +377,7 @@ public class ExamView extends StackPane {
     }
 
     private void loadProblems() {
+        loadLocalDrafts();
         new Thread(() -> {
             try {
                 List<ProblemResponse> problems = httpClientService.fetchProblems(session.examId());
@@ -339,20 +389,118 @@ public class ExamView extends StackPane {
                 });
             } catch (Exception ex) {
                 Platform.runLater(() -> {
-                    statusLabel.setText("Error loading problems: " + ex.getMessage());
-                    statusLabel.setTextFill(Color.web("#cf6679"));
+                    statusLabel.setText("Error loading questions: " + ex.getMessage());
+                    statusLabel.setTextFill(Theme.danger());
                 });
             }
         }).start();
     }
 
+    private QuestionType getQuestionType(ProblemResponse p) {
+        return p != null && p.questionType() != null ? p.questionType() : QuestionType.CODING;
+    }
+
+    private void updateWordCountLabel(String text) {
+        String trimmed = text == null ? "" : text.trim();
+        int words = trimmed.isEmpty() ? 0 : trimmed.split("\\s+").length;
+        if (currentProblem != null && currentProblem.wordLimit() != null) {
+            wordCountLabel.setText("Words: " + words + " / " + currentProblem.wordLimit());
+            wordCountLabel.setTextFill(words > currentProblem.wordLimit() ? Theme.warning() : Theme.textSecondary());
+        } else {
+            wordCountLabel.setText("Words: " + words);
+            wordCountLabel.setTextFill(Theme.textSecondary());
+        }
+    }
+
+    private String getCurrentAnswerFromUi() {
+        if (currentProblem == null) return "";
+        return switch (getQuestionType(currentProblem)) {
+            case WRITTEN -> writtenAnswerArea.getText() != null ? writtenAnswerArea.getText() : "";
+            case MCQ -> {
+                Toggle selected = mcqToggleGroup.getSelectedToggle();
+                yield selected != null && selected.getUserData() != null ? selected.getUserData().toString() : "";
+            }
+            default -> getCodeFromEditor();
+        };
+    }
+
+    private String getCurrentLanguageForProblem(ProblemResponse p) {
+        return switch (getQuestionType(p)) {
+            case WRITTEN -> "TEXT";
+            case MCQ -> "MCQ";
+            default -> "java";
+        };
+    }
+
+    private void loadAnswerIntoActiveWorkspace(ProblemResponse problem, String content) {
+        QuestionType type = getQuestionType(problem);
+        if (type == QuestionType.CODING) {
+            if (editorLoaded) {
+                loadCodeToEditor(content);
+            }
+        } else if (type == QuestionType.WRITTEN) {
+            writtenAnswerArea.setText(content != null ? content : "");
+            updateWordCountLabel(content);
+        } else if (type == QuestionType.MCQ) {
+            mcqOptionsBox.getChildren().clear();
+            mcqToggleGroup.getToggles().clear();
+            List<String> options = List.of();
+            if (problem.optionsJson() != null && !problem.optionsJson().isBlank()) {
+                try {
+                    options = objectMapper.readValue(problem.optionsJson(), new TypeReference<List<String>>() {});
+                } catch (Exception ignored) {
+                }
+            }
+            for (int i = 0; i < options.size(); i++) {
+                RadioButton rb = new RadioButton(options.get(i));
+                rb.setUserData(String.valueOf(i));
+                rb.setToggleGroup(mcqToggleGroup);
+                rb.setFont(Theme.font(13, FontWeight.NORMAL));
+                rb.setTextFill(Theme.textPrimary());
+                rb.setWrapText(true);
+                rb.setPadding(new Insets(6, 10, 6, 10));
+                if (content != null && content.trim().equals(String.valueOf(i))) {
+                    rb.setSelected(true);
+                }
+                mcqOptionsBox.getChildren().add(rb);
+            }
+        }
+    }
+
     private void switchProblem(ProblemResponse problem) {
-        if (currentProblem != null && editorLoaded) {
-            String currentCode = getCodeFromEditor();
-            problemDrafts.put(currentProblem.id(), currentCode);
+        if (currentProblem != null) {
+            problemDrafts.put(currentProblem.id(), getCurrentAnswerFromUi());
         }
 
         currentProblem = problem;
+        QuestionType type = getQuestionType(problem);
+
+        editorWebView.setVisible(type == QuestionType.CODING);
+        editorWebView.setManaged(type == QuestionType.CODING);
+        writtenContainer.setVisible(type == QuestionType.WRITTEN);
+        writtenContainer.setManaged(type == QuestionType.WRITTEN);
+        mcqContainer.setVisible(type == QuestionType.MCQ);
+        mcqContainer.setManaged(type == QuestionType.MCQ);
+
+        if (type == QuestionType.CODING) {
+            editorTitle.setText("CODE EDITOR (JAVA)");
+        } else if (type == QuestionType.WRITTEN) {
+            editorTitle.setText("WRITTEN ANSWER (KEYBOARD)");
+        } else {
+            editorTitle.setText("MULTIPLE CHOICE QUESTION");
+        }
+
+        String metaLine = switch (type) {
+            case WRITTEN -> String.format("Type: WRITTEN | Max Marks: %d%s",
+                    problem.maxMarks(),
+                    problem.wordLimit() != null ? " | Word Limit: " + problem.wordLimit() : "");
+            case MCQ -> String.format("Type: MCQ | Max Marks: %d", problem.maxMarks());
+            default -> String.format("Type: CODING | Max Marks: %d | Time Limit: %d ms | Memory Limit: %d MB",
+                    problem.maxMarks(), problem.timeLimitMs(), problem.memoryLimitMb());
+        };
+        String constraintsSection = (problem.constraints() != null && !problem.constraints().isBlank())
+                ? "<div class='section-title'>Instructions / Constraints:</div><pre>" + problem.constraints() + "</pre>"
+                : "";
 
         String statementHtml = String.format(
                 "<html>" +
@@ -371,10 +519,9 @@ public class ExamView extends StackPane {
                         "</head>" +
                         "<body>" +
                         "  <h2>%s</h2>" +
-                        "  <div class='meta'>Time Limit: %d ms | Memory Limit: %d MB</div>" +
+                        "  <div class='meta'>%s</div>" +
                         "  <div class='statement'>%s</div>" +
-                        "  <div class='section-title'>Constraints:</div>" +
-                        "  <pre>%s</pre>" +
+                        "  %s" +
                         "</body>" +
                         "</html>",
                 Theme.bgPrimaryHex(), Theme.textPrimaryHex(),
@@ -383,46 +530,13 @@ public class ExamView extends StackPane {
                 Theme.accentHex(),
                 Theme.textSecondaryHex(),
                 problem.title(),
-                problem.timeLimitMs(),
-                problem.memoryLimitMb(),
+                metaLine,
                 problem.statement(),
-                problem.constraints() != null ? problem.constraints() : "None");
+                constraintsSection);
         descriptionWebView.getEngine().loadContent(statementHtml);
 
-        if (!problemDrafts.containsKey(problem.id())) {
-            statusLabel.setText("Checking for saved draft...");
-            new Thread(() -> {
-                try {
-                    String draft = httpClientService.fetchDraft(session.studentId(), session.examId(), problem.id());
-                    Platform.runLater(() -> {
-                        if (draft != null && !draft.trim().isEmpty()) {
-                            problemDrafts.put(problem.id(), draft);
-                        }
-                        if (currentProblem != null && currentProblem.id().equals(problem.id())) {
-                            if (editorLoaded) {
-                                loadCodeToEditor(getCodeForProblem(problem));
-                            }
-                            statusLabel.setText("Coding: " + problem.title());
-                        }
-                    });
-                } catch (Exception ex) {
-                    Platform.runLater(() -> {
-                        if (currentProblem != null && currentProblem.id().equals(problem.id())) {
-                            if (editorLoaded) {
-                                loadCodeToEditor(getCodeForProblem(problem));
-                            }
-                            statusLabel.setText("Coding: " + problem.title() + " (Failed to load draft)");
-                        }
-                    });
-                }
-            }).start();
-        } else {
-            if (editorLoaded) {
-                loadCodeToEditor(getCodeForProblem(problem));
-            }
-            statusLabel.setText("Coding: " + problem.title());
-        }
-
+        loadAnswerIntoActiveWorkspace(problem, getCodeForProblem(problem));
+        statusLabel.setText("Question: " + problem.title() + " (Saved locally)");
         statusLabel.setTextFill(Theme.textSecondary());
         hideVerdict();
     }
@@ -430,6 +544,9 @@ public class ExamView extends StackPane {
     private String getCodeForProblem(ProblemResponse problem) {
         if (problemDrafts.containsKey(problem.id())) {
             return problemDrafts.get(problem.id());
+        }
+        if (getQuestionType(problem) != QuestionType.CODING) {
+            return "";
         }
         return problem.starterCodeJava() != null
                 ? problem.starterCodeJava()
@@ -460,53 +577,159 @@ public class ExamView extends StackPane {
         }
     }
 
-    private void handleSubmit() {
-        if (currentProblem == null)
-            return;
+    private java.nio.file.Path getLocalBackupPath() {
+        return java.nio.file.Path.of(
+                System.getProperty("user.home"),
+                ".aegis_shield",
+                "drafts_exam_" + session.examId() + "_student_" + session.studentId() + ".json"
+        );
+    }
 
-        String code = getCodeFromEditor();
-        if (code.trim().isEmpty()) {
-            statusLabel.setText("Cannot submit empty code.");
-            statusLabel.setTextFill(Theme.danger());
+    private void saveLocalDrafts() {
+        try {
+            java.nio.file.Path path = getLocalBackupPath();
+            java.nio.file.Files.createDirectories(path.getParent());
+            objectMapper.writeValue(path.toFile(), problemDrafts);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void loadLocalDrafts() {
+        try {
+            java.nio.file.Path path = getLocalBackupPath();
+            if (java.nio.file.Files.exists(path)) {
+                Map<Long, String> loaded = objectMapper.readValue(
+                        path.toFile(),
+                        new TypeReference<Map<Long, String>>() {}
+                );
+                if (loaded != null) {
+                    problemDrafts.putAll(loaded);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void deleteLocalDrafts() {
+        try {
+            java.nio.file.Files.deleteIfExists(getLocalBackupPath());
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void handleSaveLocal() {
+        if (currentProblem == null || isSubmitted) return;
+        problemDrafts.put(currentProblem.id(), getCurrentAnswerFromUi());
+        saveLocalDrafts();
+        statusLabel.setText("Saved locally for: " + currentProblem.title());
+        statusLabel.setTextFill(Theme.success());
+    }
+
+    private void handleSubmit() {
+        if (isSubmitted) return;
+        if (currentProblem != null) {
+            problemDrafts.put(currentProblem.id(), getCurrentAnswerFromUi());
+            saveLocalDrafts();
+        }
+        List<ProblemResponse> allProblems = problemListView.getItems();
+        long answeredCount = allProblems.stream()
+                .filter(p -> {
+                    String ans = problemDrafts.getOrDefault(p.id(), "");
+                    return ans != null && !ans.trim().isEmpty();
+                })
+                .count();
+
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+        confirm.setTitle("Submit Entire Exam");
+        confirm.setHeaderText("Finalize & Submit Exam Paper?");
+        confirm.setContentText(String.format(
+                "You have answered %d of %d questions.\nOnce submitted, you cannot edit your answers.",
+                answeredCount, allProblems.size()));
+        var choice = confirm.showAndWait();
+        if (choice.isEmpty() || choice.get() != ButtonType.OK) {
             return;
         }
+        submitEntireExam(false);
+    }
 
+    private void submitEntireExam(boolean autosubmit) {
+        if (isSubmitted) return;
+        isSubmitted = true;
+
+        if (clientTickTimeline != null) clientTickTimeline.stop();
+        if (autosaveTimeline != null) autosaveTimeline.stop();
+        if (stompClient != null) stompClient.disconnect();
+
+        if (currentProblem != null) {
+            problemDrafts.put(currentProblem.id(), getCurrentAnswerFromUi());
+        }
+
+        saveLocalButton.setDisable(true);
         submitButton.setDisable(true);
-        submitButton.setText("Submitting...");
-        statusLabel.setText("Judging submission on server...");
+        submitButton.setText("Submitting Paper...");
+        statusLabel.setText("Submitting entire exam paper to server...");
         statusLabel.setTextFill(Theme.textSecondary());
-        hideVerdict();
+
+        writtenAnswerArea.setEditable(false);
+        if (editorLoaded) {
+            try {
+                editorWebView.getEngine().executeScript(
+                        "document.getElementById('editor').readOnly = true; document.getElementById('editor').disabled = true;");
+            } catch (Exception ignored) {
+            }
+        }
+
+        List<BatchSubmissionRequest.AnswerItem> items = problemListView.getItems().stream()
+                .map(p -> new BatchSubmissionRequest.AnswerItem(
+                        p.id(),
+                        getCurrentLanguageForProblem(p),
+                        problemDrafts.getOrDefault(p.id(), getCodeForProblem(p))
+                ))
+                .toList();
+
+        BatchSubmissionRequest request = new BatchSubmissionRequest(
+                session.studentId(),
+                session.examId(),
+                autosubmit,
+                items
+        );
 
         new Thread(() -> {
             try {
                 if (anomalyDetectorService != null) {
                     anomalyDetectorService.uploadAllPendingClips();
                 }
-                SubmissionResponse response = httpClientService.submit(
-                        session.studentId(),
-                        currentProblem.id(),
-                        session.examId(),
-                        code,
-                        false);
+                BatchSubmissionResponse response = httpClientService.submitBatch(request);
+                deleteLocalDrafts();
                 Platform.runLater(() -> {
-                    if (response.verdict() == Verdict.PENDING) {
-                        statusLabel.setText("Submission received, judging in progress...");
-                        statusLabel.setTextFill(Theme.textSecondary());
-                        submitButton.setDisable(true);
-                        submitButton.setText("Judging...");
-                    } else {
-                        displayVerdict(response);
-                    }
+                    submitButton.setText("Exam Submitted");
+                    statusLabel.setText("Exam submitted (" + response.submittedCount() + " questions recorded).");
+                    statusLabel.setTextFill(Theme.success());
+                    verdictContainer.getChildren().clear();
+                    Label doneLabel = new Label("FINAL SUBMISSION COMPLETE — " + response.message());
+                    doneLabel.setFont(Theme.font(13, FontWeight.BOLD));
+                    doneLabel.setTextFill(Theme.success());
+                    verdictContainer.getChildren().add(doneLabel);
+                    verdictContainer.setVisible(true);
+                    verdictContainer.setManaged(true);
+
+                    Alert alert = new Alert(Alert.AlertType.INFORMATION);
+                    alert.setTitle("Exam Submitted");
+                    alert.setHeaderText(autosubmit ? "Exam Time's Up — Auto-Submitted" : "Exam Paper Submitted");
+                    alert.setContentText("All " + response.submittedCount() + " question responses have been sent to the server for evaluation.");
+                    alert.showAndWait();
                 });
             } catch (Exception ex) {
                 Platform.runLater(() -> {
-                    statusLabel.setText("Submission error: " + ex.getMessage());
-                    statusLabel.setTextFill(Theme.danger());
+                    isSubmitted = false;
+                    saveLocalButton.setDisable(false);
                     submitButton.setDisable(false);
-                    submitButton.setText("Submit Code");
+                    submitButton.setText("Submit Entire Exam");
+                    statusLabel.setText("Batch submission failed: " + ex.getMessage());
+                    statusLabel.setTextFill(Theme.danger());
                 });
             }
-        }).start();
+        }, "batch-submit-thread").start();
     }
 
     private void displayVerdict(SubmissionResponse response) {
@@ -521,8 +744,14 @@ public class ExamView extends StackPane {
         Color color;
         switch (response.verdict()) {
             case AC:
+            case GRADED:
                 color = Theme.success();
-                statusLabel.setText("All test cases passed!");
+                statusLabel.setText(response.diagnostic() != null ? response.diagnostic() : "Accepted!");
+                statusLabel.setTextFill(color);
+                break;
+            case SUBMITTED:
+                color = Theme.accent();
+                statusLabel.setText("Answer saved & queued for teacher grading.");
                 statusLabel.setTextFill(color);
                 break;
             case TLE:
@@ -592,7 +821,7 @@ public class ExamView extends StackPane {
     }
 
     private void setupWebSocket() {
-        String wsUrl = "ws://localhost:8080/ws/exam/" + session.examId();
+        String wsUrl = HttpClientService.getWsBaseUrl() + "/ws/exam/" + session.examId();
         String timeTopic = "/topic/exam/" + session.examId() + "/time";
         String studentTopic = "/topic/exam/" + session.examId() + "/student/" + session.studentId();
         ObjectMapper mapper = new ObjectMapper();
@@ -672,23 +901,10 @@ public class ExamView extends StackPane {
     }
 
     private void setupAutosave() {
-        autosaveTimeline = new Timeline(new KeyFrame(Duration.seconds(25), e -> {
-            if (currentProblem != null && editorLoaded && remainingSeconds > 0) {
-                String code = getCodeFromEditor();
-                if (!code.trim().isEmpty()) {
-                    new Thread(() -> {
-                        try {
-                            httpClientService.autosave(
-                                    session.studentId(),
-                                    session.examId(),
-                                    currentProblem.id(),
-                                    code);
-                            System.out.println("Autosave successful for problem: " + currentProblem.title());
-                        } catch (Exception ex) {
-                            System.err.println("Autosave failed: " + ex.getMessage());
-                        }
-                    }).start();
-                }
+        autosaveTimeline = new Timeline(new KeyFrame(Duration.seconds(15), e -> {
+            if (currentProblem != null && remainingSeconds > 0 && !isSubmitted) {
+                problemDrafts.put(currentProblem.id(), getCurrentAnswerFromUi());
+                saveLocalDrafts();
             }
         }));
         autosaveTimeline.setCycleCount(Timeline.INDEFINITE);
@@ -696,68 +912,7 @@ public class ExamView extends StackPane {
     }
 
     private void triggerForcedSubmit() {
-        if (isSubmitted)
-            return;
-        isSubmitted = true;
-
-        if (clientTickTimeline != null)
-            clientTickTimeline.stop();
-        if (autosaveTimeline != null)
-            autosaveTimeline.stop();
-        if (stompClient != null)
-            stompClient.disconnect();
-
-        submitButton.setDisable(true);
-        statusLabel.setText("Time's up — your code has been submitted automatically.");
-        statusLabel.setTextFill(Color.web("#cf6679"));
-
-        if (editorLoaded) {
-            try {
-                editorWebView.getEngine().executeScript(
-                        "document.getElementById('editor').readOnly = true; document.getElementById('editor').disabled = true;");
-            } catch (Exception ignored) {
-            }
-        }
-
-        if (currentProblem != null && editorLoaded) {
-            String code = getCodeFromEditor();
-            new Thread(() -> {
-                try {
-                    if (anomalyDetectorService != null) {
-                        anomalyDetectorService.uploadAllPendingClips();
-                    }
-                    SubmissionResponse response = httpClientService.submit(
-                            session.studentId(),
-                            currentProblem.id(),
-                            session.examId(),
-                            code,
-                            true);
-                    Platform.runLater(() -> {
-                        displayVerdict(response);
-                        submitButton.setDisable(true);
-                        Alert alert = new Alert(Alert.AlertType.WARNING);
-                        alert.setTitle("Exam Ended");
-                        alert.setHeaderText("Exam Time's Up!");
-                        alert.setContentText("Time has run out. Your code has been automatically submitted.");
-                        alert.showAndWait();
-                    });
-                } catch (Exception ex) {
-                    Platform.runLater(() -> {
-                        statusLabel.setText("Auto-submit final save failed: " + ex.getMessage());
-                        statusLabel.setTextFill(Color.web("#cf6679"));
-                    });
-                }
-            }).start();
-        }
-    }
-
-    private void openLeaderboard() {
-        if (this.getScene() != null) {
-            LeaderboardView lbView = new LeaderboardView(session, httpClientService, () -> {
-                this.getScene().setRoot(this);
-            });
-            this.getScene().setRoot(lbView);
-        }
+        submitEntireExam(true);
     }
 
     public void cleanup() {
@@ -841,7 +996,9 @@ public class ExamView extends StackPane {
     private void startMonitorCheck() {
         monitorCheckTimeline = new Timeline(new KeyFrame(Duration.seconds(10), e -> {
             int monitorCount = Screen.getScreens().size();
+            List<String> externalDrives = SystemCheckUtil.detectExternalStorage();
             if (monitorCount > 1) {
+                blockLabel.setText("Please disconnect additional monitors before continuing.");
                 blockOverlay.setVisible(true);
                 blockOverlay.setManaged(true);
                 if (firstExtraMonitorDetectedAt == 0) {
@@ -853,6 +1010,11 @@ public class ExamView extends StackPane {
                 } else {
                     fireViolation("EXTRA_MONITOR_WARN", "Multiple displays detected: grace period active.");
                 }
+            } else if (!externalDrives.isEmpty()) {
+                blockLabel.setText("External storage detected (" + String.join(", ", externalDrives) + "). Disconnect USB drives immediately.");
+                blockOverlay.setVisible(true);
+                blockOverlay.setManaged(true);
+                fireViolation("EXTERNAL_STORAGE", "External storage mounted: " + String.join(", ", externalDrives));
             } else {
                 blockOverlay.setVisible(false);
                 blockOverlay.setManaged(false);

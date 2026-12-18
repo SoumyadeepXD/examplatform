@@ -152,7 +152,7 @@ public class LeaderboardView extends BorderPane {
     }
 
     private void setupWebSocket() {
-        String wsUrl = "ws://localhost:8080/ws/exam/" + session.examId();
+        String wsUrl = HttpClientService.getWsBaseUrl() + "/ws/exam/" + session.examId();
         String leaderboardTopic = "/topic/exam/" + session.examId() + "/leaderboard";
         ObjectMapper mapper = new ObjectMapper();
 

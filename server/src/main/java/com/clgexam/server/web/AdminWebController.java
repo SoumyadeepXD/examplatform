@@ -2,6 +2,8 @@ package com.clgexam.server.web;
 
 import com.clgexam.common.dto.admin.CreateExamRequest;
 import com.clgexam.common.dto.admin.CreateProblemRequest;
+import com.clgexam.common.model.QuestionType;
+import com.clgexam.common.model.Verdict;
 import com.clgexam.server.domain.ExamEntity;
 import com.clgexam.server.domain.ProblemEntity;
 import com.clgexam.server.repository.ExamEnrollmentRepository;
@@ -9,8 +11,10 @@ import com.clgexam.server.repository.ExamRepository;
 import com.clgexam.server.repository.ExamSessionRepository;
 import com.clgexam.server.repository.ProblemRepository;
 import com.clgexam.server.repository.StudentRepository;
+import com.clgexam.server.repository.SubmissionRepository;
 import com.clgexam.server.repository.TestCaseRepository;
 import com.clgexam.server.repository.ViolationRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.clgexam.server.service.AdminService;
 import com.clgexam.server.service.LeaderboardService;
 import com.clgexam.server.web.error.NotFoundException;
@@ -40,8 +44,10 @@ public class AdminWebController {
     private final com.clgexam.server.repository.ViolationFootageRepository violationFootageRepository;
     private final StudentRepository studentRepository;
     private final TestCaseRepository testCaseRepository;
+    private final SubmissionRepository submissionRepository;
     private final AdminService adminService;
     private final LeaderboardService leaderboardService;
+    private final ObjectMapper objectMapper;
 
     public AdminWebController(ExamRepository examRepository,
                               ProblemRepository problemRepository,
@@ -51,8 +57,10 @@ public class AdminWebController {
                               com.clgexam.server.repository.ViolationFootageRepository violationFootageRepository,
                               StudentRepository studentRepository,
                               TestCaseRepository testCaseRepository,
+                              SubmissionRepository submissionRepository,
                               AdminService adminService,
-                              LeaderboardService leaderboardService) {
+                              LeaderboardService leaderboardService,
+                              ObjectMapper objectMapper) {
         this.examRepository = examRepository;
         this.problemRepository = problemRepository;
         this.examEnrollmentRepository = examEnrollmentRepository;
@@ -61,8 +69,10 @@ public class AdminWebController {
         this.violationFootageRepository = violationFootageRepository;
         this.studentRepository = studentRepository;
         this.testCaseRepository = testCaseRepository;
+        this.submissionRepository = submissionRepository;
         this.adminService = adminService;
         this.leaderboardService = leaderboardService;
+        this.objectMapper = objectMapper;
     }
 
     @Value("${app.institution.name:IEM-UEM}")
@@ -119,6 +129,7 @@ public class AdminWebController {
         model.addAttribute("sessions", examSessionRepository.findByExam_Id(examId));
         model.addAttribute("violations", violations);
         model.addAttribute("violationFootageMap", violationFootageMap);
+        model.addAttribute("submissions", submissionRepository.findByExam_IdAndVerdictNotOrderBySubmittedAtDesc(examId, Verdict.DRAFT));
         
         try {
             model.addAttribute("leaderboard", leaderboardService.getLeaderboard(examId));
@@ -165,18 +176,67 @@ public class AdminWebController {
             @PathVariable Long examId,
             @RequestParam String title,
             @RequestParam String statement,
-            @RequestParam String constraints,
+            @RequestParam(required = false) String constraints,
+            @RequestParam(defaultValue = "CODING") QuestionType questionType,
+            @RequestParam(required = false) Integer maxMarks,
+            @RequestParam(required = false) String optionsText,
+            @RequestParam(required = false) String correctOption,
+            @RequestParam(required = false) Integer wordLimit,
+            @RequestParam(required = false) String rubric,
             @RequestParam(required = false) String starterCodeJava,
             @RequestParam(required = false) String starterCodeCpp,
             @RequestParam(required = false) String starterCodePython,
             @RequestParam(defaultValue = "2000") int timeLimitMs,
             @RequestParam(defaultValue = "256") int memoryLimitMb) {
+        String optionsJson = null;
+        if (questionType == QuestionType.MCQ && optionsText != null && !optionsText.isBlank()) {
+            List<String> opts = java.util.Arrays.stream(optionsText.split("\\R"))
+                    .map(String::trim)
+                    .filter(s -> !s.isEmpty())
+                    .toList();
+            try {
+                optionsJson = objectMapper.writeValueAsString(opts);
+            } catch (Exception ignored) {
+            }
+        }
         adminService.createProblem(examId, new CreateProblemRequest(
                 title, statement, constraints,
                 starterCodeJava, starterCodeCpp, starterCodePython,
-                timeLimitMs, memoryLimitMb
+                timeLimitMs, memoryLimitMb,
+                questionType, maxMarks, optionsJson, correctOption, wordLimit, rubric
         ));
         return "redirect:/admin/exams/" + examId;
+    }
+
+    @PostMapping("/admin/exams/{examId}/submissions/{submissionId}/grade")
+    public String gradeSubmission(
+            @PathVariable Long examId,
+            @PathVariable Long submissionId,
+            @RequestParam int marks,
+            @RequestParam(required = false) String teacherFeedback) {
+        adminService.gradeSubmission(submissionId, marks, teacherFeedback);
+        return "redirect:/admin/exams/" + examId + "#grading";
+    }
+
+    @GetMapping("/admin/exams/{examId}/results/export")
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public org.springframework.http.ResponseEntity<byte[]> exportResultsCsv(@PathVariable Long examId) {
+        var rows = leaderboardService.getLeaderboard(examId);
+        StringBuilder csv = new StringBuilder("Rank,Student Name,Total Score,Questions Completed,Last Submission\n");
+        for (var r : rows) {
+            String safeName = r.studentName() != null ? r.studentName().replace("\"", "\"\"") : "";
+            csv.append(r.rank()).append(',')
+                    .append('"').append(safeName).append('"').append(',')
+                    .append(r.totalScore()).append(',')
+                    .append(r.problemsSolved()).append(',')
+                    .append(r.lastSubmissionAt() != null ? r.lastSubmissionAt() : "")
+                    .append('\n');
+        }
+        byte[] bytes = csv.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        return org.springframework.http.ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"exam_" + examId + "_results.csv\"")
+                .header(org.springframework.http.HttpHeaders.CONTENT_TYPE, "text/csv; charset=UTF-8")
+                .body(bytes);
     }
 
     @PostMapping("/admin/problems/{problemId}/test-cases")

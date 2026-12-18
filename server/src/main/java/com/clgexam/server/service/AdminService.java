@@ -7,16 +7,22 @@ import com.clgexam.common.dto.admin.ExamResponse;
 import com.clgexam.common.dto.admin.ProblemResponse;
 import com.clgexam.common.dto.admin.StudentImportResponse;
 import com.clgexam.common.dto.admin.TestCaseResponse;
+import com.clgexam.common.model.GradingStatus;
+import com.clgexam.common.model.QuestionType;
+import com.clgexam.common.model.Verdict;
 import com.clgexam.server.domain.ExamEntity;
 import com.clgexam.server.domain.ExamEnrollmentEntity;
 import com.clgexam.server.domain.ProblemEntity;
 import com.clgexam.server.domain.StudentEntity;
+import com.clgexam.server.domain.SubmissionEntity;
 import com.clgexam.server.domain.TestCaseEntity;
 import com.clgexam.server.repository.ExamEnrollmentRepository;
 import com.clgexam.server.repository.ExamRepository;
 import com.clgexam.server.repository.ProblemRepository;
 import com.clgexam.server.repository.StudentRepository;
+import com.clgexam.server.repository.SubmissionRepository;
 import com.clgexam.server.repository.TestCaseRepository;
+import java.time.LocalDateTime;
 import com.clgexam.server.web.error.BadRequestException;
 import com.clgexam.server.web.error.ConflictException;
 import com.clgexam.server.web.error.NotFoundException;
@@ -48,19 +54,25 @@ public class AdminService {
     private final ExamEnrollmentRepository examEnrollmentRepository;
     private final ProblemRepository problemRepository;
     private final TestCaseRepository testCaseRepository;
+    private final SubmissionRepository submissionRepository;
+    private final LeaderboardService leaderboardService;
 
     public AdminService(
             StudentRepository studentRepository,
             ExamRepository examRepository,
             ExamEnrollmentRepository examEnrollmentRepository,
             ProblemRepository problemRepository,
-            TestCaseRepository testCaseRepository
+            TestCaseRepository testCaseRepository,
+            SubmissionRepository submissionRepository,
+            LeaderboardService leaderboardService
     ) {
         this.studentRepository = studentRepository;
         this.examRepository = examRepository;
         this.examEnrollmentRepository = examEnrollmentRepository;
         this.problemRepository = problemRepository;
         this.testCaseRepository = testCaseRepository;
+        this.submissionRepository = submissionRepository;
+        this.leaderboardService = leaderboardService;
     }
 
     @Transactional
@@ -150,6 +162,14 @@ public class AdminService {
     @Transactional
     public ProblemResponse createProblem(Long examId, CreateProblemRequest request) {
         ExamEntity exam = getExam(examId);
+        QuestionType type = request.questionType() != null ? request.questionType() : QuestionType.CODING;
+        int defaultMarks = switch (type) {
+            case WRITTEN -> 10;
+            case MCQ -> 1;
+            default -> 100;
+        };
+        int maxMarks = request.maxMarks() != null ? request.maxMarks() : defaultMarks;
+
         ProblemEntity problem = problemRepository.save(new ProblemEntity(
                 exam,
                 request.title(),
@@ -159,9 +179,32 @@ public class AdminService {
                 request.starterCodeCpp(),
                 request.starterCodePython(),
                 request.timeLimitMs() == null ? DEFAULT_TIME_LIMIT_MS : request.timeLimitMs(),
-                request.memoryLimitMb() == null ? DEFAULT_MEMORY_LIMIT_MB : request.memoryLimitMb()
+                request.memoryLimitMb() == null ? DEFAULT_MEMORY_LIMIT_MB : request.memoryLimitMb(),
+                type,
+                maxMarks,
+                request.optionsJson(),
+                request.correctOption(),
+                request.wordLimit(),
+                request.rubric()
         ));
         return toProblemResponse(problem);
+    }
+
+    @Transactional
+    public void gradeSubmission(Long submissionId, int marks, String teacherFeedback) {
+        SubmissionEntity submission = submissionRepository.findById(submissionId)
+                .orElseThrow(() -> new NotFoundException("submission not found: " + submissionId));
+        int maxMarks = submission.getProblem().getMaxMarks();
+        if (marks < 0 || marks > maxMarks) {
+            throw new BadRequestException("marks must be between 0 and " + maxMarks);
+        }
+        submission.setScore(marks);
+        submission.setTeacherFeedback(teacherFeedback);
+        submission.setGradingStatus(GradingStatus.GRADED);
+        submission.setVerdict(Verdict.GRADED);
+        submission.setGradedAt(LocalDateTime.now());
+        submissionRepository.save(submission);
+        leaderboardService.scheduleBroadcast(submission.getExam().getId());
     }
 
     @Transactional
@@ -285,7 +328,12 @@ public class AdminService {
                 problem.getStarterCodeCpp(),
                 problem.getStarterCodePython(),
                 problem.getTimeLimitMs(),
-                problem.getMemoryLimitMb()
+                problem.getMemoryLimitMb(),
+                problem.getQuestionType(),
+                problem.getMaxMarks(),
+                problem.getOptionsJson(),
+                problem.getWordLimit(),
+                problem.getRubric()
         );
     }
 
